@@ -10,8 +10,9 @@
 <script defer src="./orb.js?v=one"></script>
 <script defer src="./app.js?v=one"></script>
 <script defer src="./earth.js"></script>
-<script defer src="./video.js?v=one"></script>
-<link rel='stylesheet' href='./studio.css?v=one'>
+<script defer src="./journey.js?v=orbit26"></script>
+<script defer src="./video.js?v=orbit26"></script>
+<link rel='stylesheet' href='./studio.css?v=orbit26'>
 <script defer src='./studio.js?v=orb'></script></head>
 <body>
 <header class="topbar">
@@ -51,15 +52,19 @@
    <strong>Hành trình theo ngày</strong>
    <div id="route-list"></div>
    <div id="video-section" class="video-controls">
+    <label class="check-label"><input type="checkbox" id="sat-detail" checked> Phóng gần ảnh vệ tinh</label>
+    <label class="check-label"><input type="checkbox" id="road-detail"> Bám đường ô tô cho chặng đến 85 km</label>
+    <small class="sources">Ảnh chi tiết gửi vùng xem tới <a href="https://cloudless.eox.at/" target="_blank" rel="noopener">EOX</a>. Bám đường gửi tọa độ chặng ngắn tới routing.openstreetmap.de. Mẫu dùng các điểm công cộng. Ảnh EOxCloudless của EOX từ dữ liệu Copernicus Sentinel 2016 đã chỉnh sửa, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</small>
     <details><summary>Tùy chỉnh video</summary>        <label>Tiêu đề mở đầu<input id="video-title" maxlength="54" value="2026 đi đâu rồi?"></label>
         <label>Dòng phụ<input id="video-subtitle" maxlength="70" value="Một năm, những nơi tôi đã đi."></label>
         <label>Nhịp chuyển cảnh<select id="video-speed"><option value="1.8">Nhanh · 1,8 giây / nơi</option><option value="2.6" selected>Vừa · 2,6 giây / nơi</option><option value="4">Chậm · 4 giây / nơi</option></select></label>
-        <label>Màu đường bay<select id="flight-color"><option value="">Nhiều màu theo chặng</option><option value="#ff729c">Hồng</option><option value="#ffdb45">Vàng</option><option value="#53ffb5">Xanh lá</option><option value="#ffffff">Trắng</option></select></label>
-        <label class="check-label"><input type="checkbox" id="flight-km" checked> Hiện khoảng cách ước tính theo đường chim bay</label>
+        <label>Màu hành trình<select id="flight-color"><option value="">Nhiều màu theo chặng</option><option value="#ff729c">Hồng</option><option value="#ffdb45">Vàng</option><option value="#53ffb5">Xanh lá</option><option value="#ffffff">Trắng</option></select></label>
+        <label class="check-label"><input type="checkbox" id="flight-km" checked> Hiện khoảng cách ước tính</label>
         <label>Độ phân giải<select id="video-res"><option value="720" selected>720 × 1280 (nhẹ, phù hợp điện thoại)</option><option value="1080">1080 × 1920 (Full HD)</option></select></label>
         <label class="check-label"><input type="checkbox" id="video-photos" checked> Hiện ảnh kỷ niệm</label>
 </details>
         <div class="video-buttons"><button class="outline" type="button" id="video-preview">Xem thử ▶</button><button class="pill" type="button" id="video-export">Tạo video ↓</button><button class="outline" type="button" id="video-cancel" hidden>Dừng</button></div>
+        <button id="play-sample" class="outline" hidden>Xem phim mẫu</button>
         <progress id="video-progress" max="1" value="0"></progress>
         <p id="video-status" role="status" aria-live="polite">Thêm địa điểm để bắt đầu tạo video.</p>
         <a id="video-download" class="pill" hidden>⬇ Lưu video</a>
@@ -71,9 +76,10 @@
    <p id="map-help" aria-live="polite">Kéo để xoay · Cuộn để phóng gần · ◎ Toàn cầu</p>
   </section>
  </div>
- <dialog id="screen"><button type="button" id="close-screen" aria-label="Đóng">×</button>      <div class="video-frame"><canvas id="video-canvas" width="720" height="1280" aria-label="Bản xem trước video dọc"></canvas><video id="video-result" playsinline controls hidden></video><div class="video-ratio">9:16 · RECAP</div></div>
+ <dialog id="screen"><button type="button" id="close-screen" aria-label="Đóng">×</button>      <div class="video-frame"><canvas id="video-canvas" width="720" height="1280" aria-label="Bản xem trước video dọc"></canvas><video id="video-result" playsinline controls hidden></video></div>
 
- <div id="play-actions"></div></dialog>
+ <div id="transport" hidden><button id="pause-film">Tạm dừng</button><input id="scrub" type="range" aria-label="Tua phim" min="0" max="1000" value="0"><span id="film-clock"></span></div>
+ <div id="play-actions"></div><button id="render-film" class="pill" hidden>Xuất video ↓</button></dialog>
  <details id="backup"><summary>Bản nháp trên trình duyệt và sao lưu</summary><p>Địa điểm và ảnh được lưu trên trình duyệt này. Chỉ chia sẻ tệp JSON nếu bạn muốn công khai dữ liệu trong đó.</p><div class="form-actions"><button type="button" class="outline" id="export-data">Xuất trips.json ↓</button><label class="outline import-label">Nhập bản sao JSON<input type="file" id="import-data" accept=".json,application/json"></label></div>
 </details>
 </section>

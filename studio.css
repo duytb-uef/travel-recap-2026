@@ -44,3 +44,15 @@
  .orb-controls{right:3px}.orb-controls button{width:28px;height:28px;font-size:18px}
  #studio input:not([type=checkbox]){font-size:16px}
 }
+.sources{display:block;font-size:11px;line-height:1.5;color:#566763}.sources a{text-decoration:underline}
+#studio .video-controls .check-label{margin:9px 0}
+#studio .video-controls input[type=checkbox]{width:17px;height:17px;accent-color:#154a41}
+#transport{display:flex;align-items:center;gap:10px;margin:10px 0 4px}
+#transport button{background:#ffdc6b;color:#0b2630;font-weight:bold;padding:9px 12px;min-width:88px;border:0;border-radius:20px;font-size:13px}
+#studio #scrub{flex:1;min-width:0;padding:0;accent-color:#ffdc6b}
+#film-clock{font-size:12px;font-variant-numeric:tabular-nums;min-width:56px}
+#play-sample{font-size:12px;padding:6px 12px;margin:4px 0}
+#transport:not([hidden])+#play-actions #video-status{margin:3px 0;color:#c3ded6}
+@media(max-height:740px){#screen .video-frame{width:min(100%,35vh)}}
+#studio #render-film{display:block;padding:9px 18px;font-size:13px;background:#e2f6ee;color:#103d34;margin:5px auto}
+#screen .video-frame{width:min(100%,34vh)}

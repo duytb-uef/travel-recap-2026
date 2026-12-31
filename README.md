@@ -39,3 +39,9 @@ Tìm thành phố qua Open-Meteo Geocoding API, dữ liệu GeoNames.
 
 Font dùng khi render video: Noto Sans và Noto Serif, bản phân phối theo SIL Open Font License 1.1; xem `fonts/LICENSE.txt`.
 Khi nâng cấp từ phiên bản trước, giữ lại `trips.json` đã chứa địa điểm và thư mục ảnh của bạn.
+
+## Hiệu ứng camera và dữ liệu bản đồ
+- Xem thử, kéo thanh thời gian và xuất ngay từ cửa sổ phát. Phim mẫu dùng năm điểm công cộng, không lưu vào nhật ký.
+- Khi bật ảnh chi tiết, trình duyệt tải một số khung ảnh vệ tinh theo vùng từ [EOxCloudless của EOX](https://cloudless.eox.at/), dữ liệu Copernicus Sentinel 2016 đã chỉnh sửa, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Ảnh được cắt, phóng và phối với nền NASA. Có thể tắt tính năng này khi cần giữ riêng tư vùng đi.
+- Bám đường ô tô là lựa chọn riêng cho các chặng có khoảng cách đường chim bay tối đa 85 km. Dịch vụ routing.openstreetmap.de nhận tọa độ để tính đường bằng OSRM, dữ liệu © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Tuyến mang tính minh họa. Chặng dài, không tìm được đường, hoặc vượt giới hạn dịch vụ sẽ hiển thị đường chim bay.
+- Tổng km là tổng các quãng đường ước tính theo loại chặng. Tổng kết đếm số chặng giữa những điểm có tọa độ khác nhau. Phim mẫu bật cả ảnh chi tiết và định tuyến.
