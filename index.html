@@ -8,11 +8,12 @@
 <meta name="description" content="Một năm, những miền đất và những ký ức đáng giữ lại.">
 <link rel="stylesheet" href="./styles.css">
 <script defer src="./orb.js?v=one"></script>
-<script defer src="./app.js?v=places2"></script>
+<script defer src="./places.js?v=world1"></script>
+<script defer src="./app.js?v=world1"></script>
 <script defer src="./earth.js"></script>
 <script defer src="./journey.js?v=orbit26"></script>
 <script defer src="./video.js?v=orbit26"></script>
-<link rel='stylesheet' href='./studio.css?v=places2'>
+<link rel='stylesheet' href='./studio.css?v=world1'>
 <script defer src='./studio.js?v=orb'></script></head>
 <body>
 <header class="topbar">
@@ -30,15 +31,14 @@
     <form id="trip-form">
      <input type="hidden" name="id">
      <div class="row"><strong id="step-title">Điểm xuất phát</strong><button type="button" id="new-entry">Nhập lại</button></div>
-     <label for="place">Tên địa điểm</label>
-     <div class="row"><input id="place" name="place" required maxlength="100" placeholder="UEF, Chợ Bến Thành, Đà Nẵng…"><button class="outline" type="button" id="find-place">Tìm</button></div>
+     <div class="lookup-head"><label for="place">Tên địa điểm hoặc địa chỉ</label><select aria-label="Phạm vi tìm kiếm" id="place-scope"><option value="auto">Tự động</option><option value="vn">Việt Nam</option><option value="world">Toàn thế giới</option></select></div>
+     <div class="row"><input id="place" name="place" required maxlength="2048" autocomplete="off" enterkeyhint="search" placeholder="Tên, địa chỉ hoặc link Google Maps"><button class="outline" type="button" id="find-place">Tìm</button></div>
      <div id="matches" aria-live="polite"></div>
-     <small id="hint">Bấm Tìm để tra địa danh qua <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> (© OpenStreetMap) và <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Với địa chỉ riêng, chạm địa cầu để ghim.</small>
-     <div class="row"><label>Tỉnh / thành<input name="province" maxlength="80" placeholder="Theo địa điểm"></label><label>Ngày đi<input type="date" name="date" value="2026-01-01" required min="2026-01-01" max="2026-12-31"></label></div>
-     <details id="more"><summary>Ảnh, ghi chú và tọa độ</summary><div class="form-grid">
+     <small id="hint">Chọn kết quả để tự ghim. Từ khóa được gửi tới <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> (© OpenStreetMap) và <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Link bản đồ đầy đủ có ghim được đọc ngay trên máy.</small>
+     <div class="row"><label>Tỉnh / thành<input name="province" maxlength="80" placeholder="Tự điền khi chọn"></label><label>Ngày đi<input type="date" name="date" value="2026-01-01" required min="2026-01-01" max="2026-12-31"></label></div>
+     <details id="more"><summary>Ảnh và ghi chú</summary><div class="form-grid">
         <label>Chủ đề<select name="category"><option value="Khám phá">Khám phá</option><option value="Ăn uống">Ăn uống</option><option value="Công việc">Công việc</option><option value="Kỷ niệm">Kỷ niệm</option><option value="Khác">Khác</option></select></label>
-        <label>Vĩ độ<input name="lat" type="number" step="any" min="-90" max="90" placeholder="Chọn trên địa cầu"></label>
-        <label>Kinh độ<input name="lng" type="number" step="any" min="-180" max="180" placeholder="Chọn trên địa cầu"></label>
+        <input name="lat" type="hidden"><input name="lng" type="hidden">
       </div>
       <label>Khoảnh khắc đáng nhớ<textarea name="note" maxlength="1200" rows="4" placeholder="Một vài dòng về chuyến đi..."></textarea></label>
       <label>Ảnh kỷ niệm (tối đa 4 ảnh)<input type="file" id="photo-input" accept="image/*" multiple></label>

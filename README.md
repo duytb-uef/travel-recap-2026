@@ -8,7 +8,7 @@ Chạy `python -m http.server 8000` tại thư mục này, truy cập http://loc
 Hoặc mở trực tiếp trang trên GitHub Pages sau khi bật Pages.
 
 ## Thêm địa điểm và ảnh
-1. Nhập tên thành phố, bấm **Tìm** rồi chọn đúng kết quả. Bạn cũng có thể ghim trực tiếp trên địa cầu hoặc điền tọa độ.
+1. Gõ tên, địa chỉ hoặc dán đường dẫn đầy đủ có ghim từ Google Maps, bấm **Tìm**, kiểm tra địa chỉ rồi chọn kết quả. Tọa độ được điền tự động. Có thể chạm địa cầu để tự ghim.
 2. Chọn ngày đi trong năm 2026. Mặc định là 01/01/2026 hoặc ngày cuối hành trình. Điểm trùng ngày giữ thứ tự thêm.
 3. Chọn tối đa 4 ảnh mỗi địa điểm. Ảnh được nén về JPEG và bỏ metadata gốc khi xử lý trong trình duyệt.
 4. Bấm **Thêm vào hành trình** cho mỗi điểm. Bản nháp lưu trên trình duyệt (IndexedDB), không thay đổi nội dung công khai.
@@ -24,7 +24,7 @@ chọn Deploy from a branch > main > /(root), rồi Save.
 Kiểm tra URL do GitHub cung cấp sau khi triển khai. URL dự kiến: https://duytb-uef.github.io/travel-recap-2026/.
 
 Không cần GitHub token ở phía client. Các thao tác của khách truy cập không ghi trực tiếp vào repo.
-Tra địa danh qua [Photon](https://photon.komoot.io/) với dữ liệu © OpenStreetMap contributors và Open-Meteo Geocoding API với dữ liệu GeoNames. Tìm UEF hoặc tên trường dùng ghim trụ sở từ [trang liên hệ UEF](https://www.uef.edu.vn/lien-he).
+Tra địa danh qua [Photon](https://photon.komoot.io/) với dữ liệu © OpenStreetMap contributors và Open-Meteo Geocoding API với dữ liệu GeoNames. Dữ liệu bổ sung từ verified-places.json được xếp hạng cùng kết quả trực tuyến. Chỉ sử dụng các địa điểm công cộng có nguồn xác minh. Mỗi kết quả có liên kết đến nguồn hoặc bản đồ. Dữ liệu trực tuyến có thể thiếu địa điểm hoặc địa chỉ mới. Phạm vi Tự động ưu tiên Việt Nam cho từ viết tắt và quận đánh số. Chọn Toàn thế giới để bỏ ưu tiên này. Link có ghim được phân tích cục bộ, link rút gọn không được gửi tới dịch vụ tra cứu.
 
 ## Tạo video tổng kết dọc 9:16
 - Địa cầu và video dùng chung danh sách địa điểm. Trang chính đọc bản nháp trên trình duyệt. Mở ?public=1 để chỉ xem dữ liệu công khai.

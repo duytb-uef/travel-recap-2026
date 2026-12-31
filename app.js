@@ -52,7 +52,7 @@ function initMap(){
   $('#map-help').textContent=t.place+' · '+t.province+' · '+dateLabel(t.date);
   map.set([t.lat,t.lng],2);
  });
- if(editMode)$('#map-help').textContent='Kéo để xoay · Chạm để ghim · ◎ Toàn cầu';
+ if(editMode)$('#map-help').textContent='Chọn kết quả để ghim · Kéo để xoay · ◎ Toàn cầu';
 }
 function showPins(){
  const pts=places.map((t,i)=>({p:[t.lat,t.lng],label:String(i+1)}));
@@ -115,7 +115,7 @@ function previewPhotos(){const el=$('#photo-preview');el.replaceChildren();for(c
 let lookup,selectedName;
 const hint=$('#hint').innerHTML;
 function resetForm(){selectedName=null;lookup?.abort();lookup=null;$('#matches').replaceChildren();$('#hint').innerHTML=hint;$('#add-trip').textContent='Thêm vào hành trình ＋';$('#step-title').textContent=trips.length?'Điểm đến tiếp theo':'Điểm xuất phát';form.reset();fields.date.value=trips.map(t=>t.date).sort().at(-1)||'2026-01-01';fields.id.value='';photos=[];previewPhotos();if(pendingPin&&map){pendingPin=null;showPins();}}
-function editTrip(t){resetForm();$('#step-title').textContent='Sửa địa điểm';$('#add-trip').textContent='Lưu thay đổi';for(const key of ['id','place','province','date','category','lat','lng','note'])fields[key].value=t[key]??'';photos=[...t.photos];previewPhotos();$('#editor').scrollIntoView({behavior:'smooth'});status('Đang chỉnh sửa '+t.place);}
+function editTrip(t){resetForm();selectedName=t.place;$('#step-title').textContent='Sửa địa điểm';$('#add-trip').textContent='Lưu thay đổi';for(const key of ['id','place','province','date','category','lat','lng','note'])fields[key].value=t[key]??'';photos=[...t.photos];previewPhotos();$('#editor').scrollIntoView({behavior:'smooth'});status('Đang chỉnh sửa '+t.place);}
 async function compressPhoto(file){
  if(!file.type.startsWith('image/'))throw new Error('Chỉ chọn tệp ảnh.');
  const url=URL.createObjectURL(file);
@@ -124,88 +124,62 @@ async function compressPhoto(file){
 if(editMode){
  $('#editor').hidden=false;
  const results=$('#matches');
-
- const keyOf=s=>normalize(s).replace(/[^a-z0-9]+/g,' ').trim();
- const uef={
-  name:'Trường Đại học Kinh tế – Tài chính TP.HCM (UEF)',
-  address:'141–145 Điện Biên Phủ, Gia Định, TP.HCM',
-  province:'TP.HCM',lat:10.797293,lng:106.703376
- };
- const compact=items=>[...new Map(items.filter(Boolean).map(s=>[keyOf(s),s])).values()].join(', ');
- const cache=new Map();
+ const scope=$('#place-scope');
  function addMatch(p){
-  const title=p.address?p.name+' · '+p.address:p.name;
-  results.append(button(title,()=>{
+  const title=[p.name,p.address].filter(Boolean).join(' · ');
+  const match=button('',()=>{
    lookup?.abort();lookup=null;
-   selectedName=p.name;fields.place.value=p.name.slice(0,100);fields.province.value=(p.province||p.name).slice(0,80);
+   fields.place.value=p.name.slice(0,100);selectedName=fields.place.value;
+   fields.province.value=(p.province||'').slice(0,80);
    fields.lat.value=p.lat;fields.lng.value=p.lng;pendingPin=[p.lat,p.lng];
    results.replaceChildren();$('#hint').textContent='✓ '+title;showPins();
    map.fit([...places.map(t=>[t.lat,t.lng]),pendingPin]);
    status('Đã ghim '+p.name+'. Bấm '+$('#add-trip').textContent+' để lưu.');
-  }));
+  });
+  match.append(text('strong',p.name));
+  if(p.address)match.append(text('small',p.address));
+  const option=text('div','','place-option');
+  const link=text('a',p.source?'Nguồn ↗':'Bản đồ ↗');
+  link.href=p.source||'https://www.openstreetmap.org/?mlat='+p.lat+'&mlon='+p.lng+'#map=17/'+p.lat+'/'+p.lng;
+  link.target='_blank';link.rel='noopener noreferrer';
+  link.setAttribute('aria-label',(p.source?'Nguồn thông tin ':'Xem bản đồ ')+title);
+  option.append(match,link);results.append(option);
+ }
+ function feedback(message){
+  const el=text('p',message,'lookup-note');results.replaceChildren(el);
  }
  async function findPlace(){
   const query=fields.place.value.trim();
-  lookup?.abort();lookup=null;results.replaceChildren();
-  if(query.length<2){status('Nhập ít nhất hai ký tự.');fields.place.focus();return;}
-  const key=keyOf(query)||query.toLowerCase();
-  // The main campus pin comes from https://www.uef.edu.vn/lien-he.
-  if(/^(?:truong |dh |dai hoc )?uef(?: hcm| tp hcm| tphcm)?$/.test(key)||
-     /^(?:truong )?(?:dai hoc |dh )?kinh te (?:va )?tai chinh(?: tp hcm| tphcm| hcm| thanh pho ho chi minh)?(?: uef)?$/.test(key)){
-   addMatch(uef);status('Chọn trụ sở UEF bên dưới để đặt ghim.');return;
+  lookup?.abort();lookup=null;results.replaceChildren();status('');
+  if(query.length<2){feedback('Nhập ít nhất hai ký tự.');fields.place.focus();return;}
+  const point=PlaceSearch.fromLink(query);
+  if(point!==null){
+   if(point)addMatch(point);
+   else feedback('Liên kết chưa có ghim cụ thể. Mở địa điểm trong Google Maps rồi sao chép đường dẫn đầy đủ trên thanh địa chỉ hoặc tìm theo tên.');
+   return;
   }
-  if(cache.has(key)){cache.get(key).forEach(addMatch);status('Chọn đúng địa điểm trong kết quả.');return;}
   const task=lookup=new AbortController();
-  status('Đang tìm '+query+'…');
-  const timer=setTimeout(()=>task.abort(),8500);
-  const alias={'tp hcm':'Ho Chi Minh City','tphcm':'Ho Chi Minh City','sai gon':'Ho Chi Minh City','hcm':'Ho Chi Minh City'};
-  const term=encodeURIComponent(Object.hasOwn(alias,key)?alias[key]:query);
-  const get=async url=>{
-   const r=await fetch(url,{signal:task.signal,credentials:'omit',referrerPolicy:'no-referrer'});
-   if(!r.ok)throw Error();
-   return r.json();
-  };
-  const photon=get('https://photon.komoot.io/api/?limit=8&lat=10.78&lon=106.7&q='+term).then(d=>d.features.map(f=>{
-   const p=f.properties,[lng,lat]=f.geometry.coordinates;
-   const street=[p.housenumber,p.street].filter(Boolean).join(' ');
-   const name=p.name||street||p.city;
-   return {name,lat,lng,province:p.city||p.state||p.county||p.country,
-    address:compact([street,p.district,p.city,p.state,p.country].filter(s=>s&&s!==name)),vn:p.countrycode==='VN'};
-  }));
-  const cities=get('https://geocoding-api.open-meteo.com/v1/search?count=5&language=vi&name='+term).then(d=>(d.results||[]).map(p=>({
-   name:p.name,lat:p.latitude,lng:p.longitude,province:p.admin1||p.name,
-   address:compact([p.admin1,p.country].filter(s=>s!==p.name)),vn:p.country_code==='VN'
-  })));
-  const found=[],tokens=key.split(' ');
-  function score(p){
-   const n=keyOf(p.name),all=n+' '+keyOf(p.address);
-   return (n===key?100:n.startsWith(key)?40:0)+(p.vn?5:0)+tokens.filter(t=>all.includes(t)).length*10;
-  }
-  function merge(batch){
-   if(lookup!==task||fields.place.value.trim()!==query)return;
-   for(const p of batch){
-    if(!p.name||!Number.isFinite(p.lat)||!Number.isFinite(p.lng))continue;
-    if(found.some(other=>keyOf(other.name)===keyOf(p.name)&&Orb.distance([other.lat,other.lng],[p.lat,p.lng])<1000))continue;
-    found.push(p);
-   }
-   const best=found.sort((a,b)=>score(b)-score(a)).slice(0,8);
-   if(!best.length)return;
-   cache.set(key,best);results.replaceChildren();best.forEach(addMatch);
-   status('Chọn đúng địa điểm trong kết quả.');
-  }
-  const done=await Promise.allSettled([photon.then(merge),cities.then(merge)]);
-  clearTimeout(timer);
-  if(lookup!==task||found.length)return;
-  status(done.some(r=>r.status==='rejected')?'Dịch vụ tìm kiếm chưa phản hồi đầy đủ. Thử lại hoặc ghim trên địa cầu.':'Chưa tìm thấy. Thêm tên quận hoặc thành phố, hoặc chạm địa cầu để ghim.');
+  feedback('Đang tìm địa điểm…');
+  const timer=setTimeout(()=>task.abort(),9000);
+  try{
+   const {hits,partial}=await PlaceSearch.find(query,scope.value,task.signal);
+   if(lookup!==task||query!==fields.place.value.trim())return;
+   results.replaceChildren();
+   if(hits.length){
+    hits.forEach(addMatch);
+    status('Chọn đúng địa chỉ trong danh sách để ghim.');
+   }else feedback(partial?'Dịch vụ bản đồ đang gián đoạn. Thử lại hoặc dán liên kết đầy đủ của địa điểm trên Google Maps.':'Chưa có kết quả phù hợp. Thử thêm quận, tỉnh hoặc thành phố, thay đổi phạm vi, hoặc dán liên kết đầy đủ từ Google Maps.');
+  }catch{if(lookup===task)feedback('Không tải được kết quả. Hãy thử lại.');}
+  finally{clearTimeout(timer);}
  }
+ scope.onchange=()=>{lookup?.abort();lookup=null;results.replaceChildren();if(fields.place.value.trim()&&!selectedName)findPlace();};
  $('#find-place').onclick=findPlace;
  fields.place.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findPlace();}};
- fields.place.oninput=()=>{if(selectedName){selectedName=null;fields.lat.value=fields.lng.value=fields.province.value='';pendingPin=null;showPins();$('#hint').innerHTML=hint;}lookup?.abort();lookup=null;results.replaceChildren();status('');};
-
+ fields.place.oninput=()=>{if(selectedName||/^https?:/.test(fields.place.value)){selectedName=null;fields.lat.value=fields.lng.value=fields.province.value='';pendingPin=null;showPins();$('#hint').innerHTML=hint;}lookup?.abort();lookup=null;results.replaceChildren();status('');};
  $('#new-entry').onclick=()=>{resetForm();status('Sẵn sàng thêm địa điểm mới.');fields.place.focus();};
  $('#photo-input').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(photos.length+files.length>4){status('Mỗi địa điểm chỉ được tối đa 4 ảnh.');return;}try{status('Đang xử lý ảnh...');const converted=[];for(const f of files)converted.push(await compressPhoto(f));photos.push(...converted);previewPhotos();status('Ảnh đã được nén; lưu địa điểm để giữ lại.');}catch(err){status('Không thể đọc ảnh: hãy thử JPEG, PNG hoặc WebP.');}};
  form.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(form));
- if(!f.lat&&!f.lng){findPlace();return;}
+ if((!f.lat&&!f.lng)||/^https?:/.test(f.place)){findPlace();return;}
  f.province=f.province.trim()||f.place;
  f.date=f.date||trips.map(t=>t.date).sort().at(-1)||'2026-01-01';
  try{const t=cleanTrip({...f,id:f.id||uid(),photos:[...photos]});const i=trips.findIndex(x=>x.id===t.id);if(i>=0)trips[i]=t;else trips.push(t);resetForm();$('#search').value='';$('#month-filter').value='';$('#category-filter').value='';render();await saveDraft();}catch(err){status(err.message);}};
