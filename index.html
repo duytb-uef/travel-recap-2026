@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="./styles.css">
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script defer src="./app.js"></script>
-<script defer src="./video.js?v=globe1"></script>
+<script defer src="./earth.js"></script>
+<script defer src="./video.js?v=flight2"></script>
 </head>
 <body>
 <header class="topbar">
@@ -74,10 +75,12 @@
     <div class="section-heading"><div><p class="eyebrow">03 / 2026 RECAP FILM</p><h2>Biến ký ức thành thước phim.</h2></div><p class="section-note">Video dọc, có đường đi, ảnh và địa điểm theo thời gian.</p></div>
     <div class="video-layout">
       <div class="video-controls">
-        <p class="editor-notice">Địa cầu xoay theo ngày đi. <a href="?edit=1#editor">Thêm địa điểm</a> và chạm bản đồ để đặt ít nhất hai điểm khác nhau. Đường cong minh họa hành trình. Video được tạo trên máy bạn và không có nhạc.</p>
+        <p class="editor-notice">Địa cầu xoay theo ngày đi. <a href="?edit=1#editor">Thêm địa điểm</a> và chạm bản đồ để đặt ít nhất hai điểm khác nhau. Đường cong minh họa hành trình. Ảnh vệ tinh từ NASA Blue Marble. Video được tạo trên máy bạn và không có nhạc.</p>
         <label>Tiêu đề mở đầu<input id="video-title" maxlength="54" value="2026 đi đâu rồi?"></label>
         <label>Dòng phụ<input id="video-subtitle" maxlength="70" value="Một năm, những nơi tôi đã đi."></label>
         <label>Nhịp chuyển cảnh<select id="video-speed"><option value="1.8">Nhanh · 1,8 giây / nơi</option><option value="2.6" selected>Vừa · 2,6 giây / nơi</option><option value="4">Chậm · 4 giây / nơi</option></select></label>
+        <label>Màu đường bay<select id="flight-color"><option value="">Nhiều màu theo chặng</option><option value="#ff729c">Hồng</option><option value="#ffdb45">Vàng</option><option value="#53ffb5">Xanh lá</option><option value="#ffffff">Trắng</option></select></label>
+        <label class="check-label"><input type="checkbox" id="flight-km" checked> Hiện khoảng cách ước tính theo đường chim bay</label>
         <label>Độ phân giải<select id="video-res"><option value="720" selected>720 × 1280 (nhẹ, phù hợp điện thoại)</option><option value="1080">1080 × 1920 (Full HD)</option></select></label>
         <label class="check-label"><input type="checkbox" id="video-photos" checked> Hiện ảnh kỷ niệm</label>
         <div class="video-buttons"><button class="outline" type="button" id="video-preview">Xem thử ▶</button><button class="pill" type="button" id="video-export">Tạo video ↓</button><button class="outline" type="button" id="video-cancel" hidden>Dừng</button></div>

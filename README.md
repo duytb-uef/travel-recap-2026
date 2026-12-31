@@ -33,7 +33,8 @@ Bản quyền nền bản đồ thuộc các cộng tác viên OpenStreetMap.
 - Chọn Lưu video. Trang ưu tiên MP4 nếu trình duyệt hỗ trợ ghi MP4, nếu không sẽ dùng WebM. Video không có âm thanh; có thể thêm nhạc mà bạn có quyền sử dụng sau khi lưu.
 - Bấm **Xem thử mẫu** khi chưa có dữ liệu để xem địa cầu xoay. Các điểm mẫu chỉ dùng để minh họa và không được lưu vào nhật ký.
 - Chọn ít nhất hai vị trí khác nhau trên bản đồ. Địa cầu nối các điểm có tọa độ bằng đường cong theo ngày đi. Tuyến đường chỉ mang tính minh họa. Những điểm chưa có tọa độ vẫn xuất hiện bằng tên, ngày và ảnh.
-- Bản đồ vector trong video lấy từ Natural Earth (public domain), bản phân phối world-atlas land-110m (https://github.com/topojson/world-atlas). File `land-110m.json` được đóng gói sẵn, không phụ thuộc tile trực tuyến khi tạo clip.
+- Ảnh nền `earth.jpg` từ [NASA Earth Observatory, Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/), tháng 7 năm 2004, 5400 × 2700. Trình duyệt thiếu WebGL 2 hoặc không tải được ảnh sẽ dùng bản đồ vector Natural Earth từ [world-atlas](https://github.com/topojson/world-atlas).
+- Máy bay đi theo đường cong minh họa. Khoảng cách ước tính theo cung tròn lớn giữa hai tọa độ, không phải số km di chuyển thực tế. Bạn có thể ẩn số km hoặc chọn màu đường bay.
 - Tất cả tác vụ nhập và tạo video diễn ra trên thiết bị của bạn; ảnh và video không tự động tải lên server. Bản công khai GitHub Pages chỉ đọc `trips.json` đã commit.
 
 Font dùng khi render video: Noto Sans và Noto Serif, bản phân phối theo SIL Open Font License 1.1; xem `fonts/LICENSE.txt`.
