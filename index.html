@@ -12,28 +12,45 @@
 <script defer src="./app.js"></script>
 <script defer src="./earth.js"></script>
 <script defer src="./video.js?v=flight2"></script>
-</head>
+<link rel='stylesheet' href='./studio.css'>
+<script defer src='./studio.js'></script></head>
 <body>
 <header class="topbar">
   <a class="brand" href="./"><span class="brand-mark">✳</span><span>DUY.<small> travel diary</small></span></a>
-  <nav><a href="#map-section">Bản đồ</a><a href="#timeline">Hành trình</a><a href="#video-section">Video</a><a href="?edit=1" class="nav-editor" id="edit-link">Quản lý ↗</a></nav>
+  <nav><a href="#studio">Tạo phim</a><a href="#timeline">Hành trình</a><a href="#video-section">Địa cầu</a><a href="?edit=1" class="nav-editor" id="edit-link">Quản lý ↗</a></nav>
 </header>
 <main>
-  <section class="hero">
-    <div class="hero-copy">
-      <p class="eyebrow"><span class="dot"></span> PERSONAL JOURNAL · 01</p>
-      <h1>Những nơi<br>tôi đã <em>đi.</em></h1>
-      <p class="intro">Một năm, những miền đất, những bức ảnh.<br>Và những khoảnh khắc tôi muốn nhớ mãi.</p>
-      <a class="pill" href="#map-section">Khám phá hành trình <span>↘</span></a>
-    </div>
-    <div class="hero-art" aria-hidden="true">
-      <div class="art-grid"></div><div class="route r1"></div><div class="route r2"></div><div class="route r3"></div>
-      <span class="pin p1"></span><span class="pin p2"></span><span class="pin p3"></span>
-      <div class="year-display">2026<span>01 — 12</span></div>
-      <div class="stamp">THE<br>YEAR IN<br>PLACES <span>✳</span></div>
-      <div class="art-caption">Đi để thấy. Trở về để nhớ.</div>
-    </div>
-  </section>
+<section id="studio" aria-label="Tạo phim hành trình">
+ <div class="studio-top"><div><div class="eyebrow"><span class="dot"></span> DUY STUDIO &nbsp; / &nbsp; 2026</div>
+ <h1>Đường mình <em>đi.</em></h1></div>
+ <div class="switcher"><a href="#studio" aria-current="page">Nội thành</a><a href="#video-section">Đi xa ↗</a></div></div>
+ <div class="workbench">
+  <div class="planner">
+   <div class="line"><strong>Chuyến đi của bạn</strong><button id="reverse" title="Đảo thứ tự các điểm">Đảo chiều ⇅</button></div>
+   <div id="stops"></div>
+   <div class="line"><button id="add-stop">＋ Điểm dừng</button><button id="homeward">↶ Về điểm đầu</button></div>
+   <div class="modes" id="modes"><button data-kind="car">Ô tô</button><button data-kind="bike">Xe đạp</button><button data-kind="foot">Đi bộ</button><button data-kind="moto">Xe máy</button></div>
+   <div class="line"><label>Kiểu phim<select id="skin"><option value="night">Đêm neon</option><option value="day">Ban ngày</option><option value="print">Mực giấy</option></select></label>
+   <label>Thời lượng<select id="duration"><option>10 s</option><option selected>15 s</option><option>30 s</option></select></label></div>
+   <label class="follow"><input id="follow-city" type="checkbox" checked> Máy quay bám theo hành trình</label>
+   <p id="privacy">Khi bấm Tìm đường, tọa độ được gửi tới routing.openstreetmap.de. Bạn có thể ghim gần nhà để giữ riêng tư.</p>
+   <div class="line"><button class="go" id="route-go">Tìm đường</button><button class="play" id="city-play">Xem phim ▶</button></div>
+   <p id="city-msg" role="status"></p>
+  </div>
+  <div class="mapboard">
+   <div class="maptools"><button id="demo-city">Xem mẫu Sài Gòn</button><button id="new-city">Tuyến mới</button><button id="fit-city">Vừa khung</button></div>
+   <div id="city-map" aria-label="Chạm bản đồ để đặt điểm đang chọn"></div>
+   <div class="ribbon"><span id="city-state"></span><strong id="city-distance"></strong></div>
+  </div>
+ </div>
+ <details><summary>Cách đặt điểm và giữ riêng tư</summary>Chọn một dòng rồi chạm bản đồ hoặc dán vĩ độ, kinh độ vào dòng đó. Kéo ghim để chỉnh. Thêm điểm dừng để tự vẽ từng đoạn. Bản đồ tải vùng đang xem từ OpenStreetMap. Tuyến riêng lưu trên trình duyệt này, tách khỏi nhật ký công khai. Video xuất ra có thể lộ vị trí. Kiểm tra trước khi chia sẻ. Tuyến và thời gian chỉ để minh họa.</details>
+ <dialog id="cinema"><button id="exit-film" aria-label="Đóng">×</button>
+ <canvas width="720" height="1280" id="city-screen"></canvas>
+ <video id="city-result" controls playsinline hidden></video>
+ <div class="line"><button id="pause-city">Dừng</button><input type="range" aria-label="Tua phim" id="seek-city" min="0" max="1000" value="0"></div>
+ <div class="line"><button class="play" id="record-city">Xuất video ↓</button><a id="save-city" hidden>Lưu video</a></div>
+ <small id="film-msg" role="status"></small></dialog>
+</section>
   <section class="stats" aria-label="Thống kê hành trình">
     <div><strong id="count-trips">0</strong><span>địa điểm đã ghé</span></div>
     <div><strong id="count-provinces">0</strong><span>tỉnh / thành</span></div>

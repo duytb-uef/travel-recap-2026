@@ -39,3 +39,10 @@ Bản quyền nền bản đồ thuộc các cộng tác viên OpenStreetMap.
 
 Font dùng khi render video: Noto Sans và Noto Serif, bản phân phối theo SIL Open Font License 1.1; xem `fonts/LICENSE.txt`.
 Khi nâng cấp từ phiên bản trước, giữ lại `trips.json` đã chứa địa điểm và thư mục ảnh của bạn.
+
+## Phim nội thành
+Mở trang chính để đặt ghim A, B bằng cách chạm bản đồ hoặc dán vĩ độ, kinh độ. Tên chỉ là nhãn. Bạn có thể kéo ghim, thêm điểm dừng, đảo chiều hay quay về điểm đầu. Dùng `?demo=1#studio` để thử với tuyến mẫu riêng biệt.
+
+Các ghim được nối trực tiếp khi tự vẽ. Nút **Tìm đường** gửi tọa độ đến routing.openstreetmap.de (OSRM) theo chế độ ô tô, xe đạp hoặc đi bộ. Xe máy dùng tuyến tự vẽ. Bản đồ dùng các ô ảnh OpenStreetMap đang hiển thị. Thời gian và khoảng cách chỉ là ước tính.
+
+Tuyến riêng lưu trong localStorage trên trình duyệt, tách biệt với trips.json. Tuyến mẫu không ghi đè tuyến riêng. Để bảo vệ vị trí nhà, hãy chọn giao lộ gần đó và kiểm tra phim trước khi chia sẻ. Phim dọc 720 × 1280, không âm thanh, xuất qua MediaRecorder khi trình duyệt hỗ trợ.
