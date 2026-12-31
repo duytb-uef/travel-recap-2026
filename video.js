@@ -239,10 +239,12 @@
  function clearResult(){if(objectURL){result.pause();result.removeAttribute('src');result.load();URL.revokeObjectURL(objectURL);objectURL=null;}result.hidden=true;download.hidden=true;canvas.hidden=false;}
  function stopTracks(stream){stream?.getTracks().forEach(t=>t.stop());}
  async function run(record){
-  if(mode.busy)return;const rows=!record&&!data.length?demo:entries();if(!rows.length){status.textContent='Chưa có địa điểm. Vào Quản lý để thêm rồi thử lại.';return;}
+  if(mode.busy)return;const rows=!record&&!data.length?demo:entries();if(!rows.length){status.textContent='Chưa có địa điểm. Thêm địa điểm rồi thử lại.';return;}
   const mime=record?chooseMime():null;if(record&&mime===null){status.textContent='Trình duyệt này chưa hỗ trợ quay Canvas. Hãy thử Safari hoặc Chrome phiên bản mới trên máy tính.';return;}
   let stream=null,rec=null,chunks=[],recDone=null;
-  if(!record)canvas.scrollIntoView({block:'center',behavior:'smooth'});
+  const dialog=byId('screen');
+  if(!dialog.open)dialog.showModal();
+  byId('play-actions').append(cancel,progress,status,download);
   const res=Number(byId('video-res').value)||720;
   canvas.width=res;canvas.height=Math.round(res*16/9);
   const duration=Number(byId('video-speed').value)||2.6;
@@ -274,10 +276,18 @@
     objectURL=URL.createObjectURL(blob);result.src=objectURL;result.hidden=false;canvas.hidden=true;
     download.href=objectURL;download.download='duy-travel-2026.'+(type.includes('mp4')?'mp4':'webm');download.hidden=false;
     status.textContent='Video đã tạo xong ('+(type.includes('mp4')?'MP4':'WebM')+'). Xem lại và bấm Lưu video. Video không có nhạc.';
-   }else status.textContent=rows[0].sample?'Đã xem hành trình mẫu. Vào Quản lý để thêm chuyến đi của bạn.':'Xem thử xong. Bạn có thể bấm Tạo video.';
+   }else status.textContent=rows[0].sample?'Đã xem hành trình mẫu. Thêm điểm của bạn trên địa cầu.':'Xem thử xong. Bạn có thể bấm Tạo video.';
   }catch(e){status.textContent='Chưa tạo được video: '+(e.message||'Lỗi ghi hình')+'. Thử độ phân giải 720p hoặc trình duyệt khác.';}
   finally{if(rec&&rec.state!=='inactive')rec.stop();stopTracks(stream);lock(false);if(mode.cancel)drawCover();}
  }
+ const screenDialog=byId('screen');
+ byId('close-screen').onclick=()=>screenDialog.close();
+ screenDialog.onclose=()=>{
+  if(mode.busy)cancel.click();
+  result.pause();
+  document.querySelector('.video-buttons').append(cancel);
+  byId('video-section').append(progress,status,download);
+ };
  preview.onclick=()=>run(false);exp.onclick=()=>run(true);cancel.onclick=()=>{mode.cancel=true;cancel.disabled=true;status.textContent='Đang dừng…';};
  for(const input of settings)input.addEventListener('input',()=>{if(!mode.busy){clearResult();drawCover();}});
  window.addEventListener('travel:changed',e=>{data=Array.isArray(e.detail)?e.detail:[];if(!mode.busy){clearResult();drawCover();progress.value=0;preview.textContent=data.length?'Xem thử ▶':'Xem thử mẫu ▶';exp.disabled=!data.length;status.textContent=!data.length?'Xem thử hành trình mẫu hoặc thêm địa điểm để tạo video riêng.':new Set(data.filter(validCoord).map(p=>[p.lat,p.lng].join(','))).size<2?'Cần hai vị trí khác nhau trên bản đồ để vẽ đường đi.':'Sẵn sàng tạo clip từ '+data.length+' địa điểm.';}});

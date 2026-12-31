@@ -7,48 +7,75 @@
 <title>2026 · Những nơi tôi đã đi</title>
 <meta name="description" content="Một năm, những miền đất và những ký ức đáng giữ lại.">
 <link rel="stylesheet" href="./styles.css">
-<script defer src="./orb.js"></script>
-<script defer src="./app.js?v=orb"></script>
+<script defer src="./orb.js?v=one"></script>
+<script defer src="./app.js?v=one"></script>
 <script defer src="./earth.js"></script>
-<script defer src="./video.js?v=orb3"></script>
-<link rel='stylesheet' href='./studio.css?v=orb'>
+<script defer src="./video.js?v=one"></script>
+<link rel='stylesheet' href='./studio.css?v=one'>
 <script defer src='./studio.js?v=orb'></script></head>
 <body>
 <header class="topbar">
   <a class="brand" href="./"><span class="brand-mark">✳</span><span>DUY.<small> travel diary</small></span></a>
-  <nav><a href="#studio">Tạo phim</a><a href="#timeline">Hành trình</a><a href="#video-section">Địa cầu</a><a href="?edit=1" class="nav-editor" id="edit-link">Quản lý ↗</a></nav>
+
+ <nav><a href="#editor">Địa cầu</a><a href="#timeline">Nhật ký</a><a href="?public=1" class="nav-editor" id="edit-link">Bản công khai ↗</a></nav>
 </header>
 <main>
-<section id="studio" aria-label="Tạo phim hành trình">
- <div class="studio-top"><div><div class="eyebrow"><span class="dot"></span> DUY STUDIO &nbsp; / &nbsp; 2026</div>
- <h1>Địa cầu <em>của tôi.</em></h1></div>
- <div class="switcher"><a href="#studio" aria-current="page">Địa cầu</a><a href="#video-section">Đi xa ↗</a></div></div>
+<section id="studio">
+ <div class="eyebrow"><span class="dot"></span> DUY STUDIO &nbsp; / &nbsp; 2026</div>
+ <h1>Địa cầu <em>của tôi.</em></h1>
  <div class="workbench">
   <div class="planner">
-   <div class="line"><strong>Chuyến đi của bạn</strong><button id="reverse" title="Đảo thứ tự các điểm">Đảo chiều ⇅</button></div>
-   <div id="stops"></div>
-   <div class="line"><button id="add-stop">＋ Điểm dừng</button><button id="homeward">↶ Về điểm đầu</button></div>
-   <div class="modes" id="modes"><button data-kind="car">Ô tô</button><button data-kind="bike">Xe đạp</button><button data-kind="foot">Đi bộ</button><button data-kind="moto">Xe máy</button></div>
-   <div class="line"><label>Kiểu phim<select id="skin"><option value="night">Đêm neon</option><option value="day">Ban ngày</option><option value="print">Mực giấy</option></select></label>
-   <label>Thời lượng<select id="duration"><option>10 s</option><option selected>15 s</option><option>30 s</option></select></label></div>
-   <label class="follow"><input id="follow-city" type="checkbox" checked> Máy quay bám theo hành trình</label>
-   <p id="privacy">Khi bấm Tìm đường, tọa độ được gửi tới routing.openstreetmap.de. Bạn có thể ghim gần nhà để giữ riêng tư.</p>
-   <div class="line"><button class="go" id="route-go">Tìm đường</button><button class="play" id="city-play">Xem phim ▶</button></div>
-   <p id="city-msg" role="status"></p>
+   <section id="editor" hidden>
+    <form id="trip-form">
+     <input type="hidden" name="id">
+     <div class="row"><strong id="step-title">Điểm xuất phát</strong><button type="button" id="new-entry">Nhập lại</button></div>
+     <label for="place">Tên địa điểm</label>
+     <div class="row"><input id="place" name="place" required maxlength="100" placeholder="Ví dụ: Đà Nẵng"><button class="outline" type="button" id="find-place">Tìm</button></div>
+     <div id="matches"></div>
+     <small id="hint">Bấm Tìm để tra tên thành phố qua <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> hoặc chạm trực tiếp lên địa cầu.</small>
+     <div class="row"><label>Tỉnh / thành<input name="province" maxlength="80" placeholder="Theo địa điểm"></label><label>Ngày đi<input type="date" name="date" value="2026-01-01" required min="2026-01-01" max="2026-12-31"></label></div>
+     <details id="more"><summary>Ảnh, ghi chú và tọa độ</summary><div class="form-grid">
+        <label>Chủ đề<select name="category"><option value="Khám phá">Khám phá</option><option value="Ăn uống">Ăn uống</option><option value="Công việc">Công việc</option><option value="Kỷ niệm">Kỷ niệm</option><option value="Khác">Khác</option></select></label>
+        <label>Vĩ độ<input name="lat" type="number" step="any" min="-90" max="90" placeholder="Chọn trên địa cầu"></label>
+        <label>Kinh độ<input name="lng" type="number" step="any" min="-180" max="180" placeholder="Chọn trên địa cầu"></label>
+      </div>
+      <label>Khoảnh khắc đáng nhớ<textarea name="note" maxlength="1200" rows="4" placeholder="Một vài dòng về chuyến đi..."></textarea></label>
+      <label>Ảnh kỷ niệm (tối đa 4 ảnh)<input type="file" id="photo-input" accept="image/*" multiple></label>
+      <div id="photo-preview" class="photo-preview"></div>
+
+     </details>
+     <button class="pill" type="submit" id="add-trip">Thêm vào hành trình ＋</button>
+     <p id="editor-status" role="status" aria-live="polite"></p>
+    </form>
+   </section>
+   <strong>Hành trình theo ngày</strong>
+   <div id="route-list"></div>
+   <div id="video-section" class="video-controls">
+    <details><summary>Tùy chỉnh video</summary>        <label>Tiêu đề mở đầu<input id="video-title" maxlength="54" value="2026 đi đâu rồi?"></label>
+        <label>Dòng phụ<input id="video-subtitle" maxlength="70" value="Một năm, những nơi tôi đã đi."></label>
+        <label>Nhịp chuyển cảnh<select id="video-speed"><option value="1.8">Nhanh · 1,8 giây / nơi</option><option value="2.6" selected>Vừa · 2,6 giây / nơi</option><option value="4">Chậm · 4 giây / nơi</option></select></label>
+        <label>Màu đường bay<select id="flight-color"><option value="">Nhiều màu theo chặng</option><option value="#ff729c">Hồng</option><option value="#ffdb45">Vàng</option><option value="#53ffb5">Xanh lá</option><option value="#ffffff">Trắng</option></select></label>
+        <label class="check-label"><input type="checkbox" id="flight-km" checked> Hiện khoảng cách ước tính theo đường chim bay</label>
+        <label>Độ phân giải<select id="video-res"><option value="720" selected>720 × 1280 (nhẹ, phù hợp điện thoại)</option><option value="1080">1080 × 1920 (Full HD)</option></select></label>
+        <label class="check-label"><input type="checkbox" id="video-photos" checked> Hiện ảnh kỷ niệm</label>
+</details>
+        <div class="video-buttons"><button class="outline" type="button" id="video-preview">Xem thử ▶</button><button class="pill" type="button" id="video-export">Tạo video ↓</button><button class="outline" type="button" id="video-cancel" hidden>Dừng</button></div>
+        <progress id="video-progress" max="1" value="0"></progress>
+        <p id="video-status" role="status" aria-live="polite">Thêm địa điểm để bắt đầu tạo video.</p>
+        <a id="video-download" class="pill" hidden>⬇ Lưu video</a>
+
+   </div>
   </div>
-  <div class="mapboard">
-   <div class="maptools"><button id="demo-city">Xem mẫu Sài Gòn</button><button id="new-city">Tuyến mới</button><button id="fit-city">Xem tuyến</button></div>
-   <div id="city-map" aria-label="Chạm bản đồ để đặt điểm đang chọn"></div>
-   <div class="ribbon"><span id="city-state"></span><strong id="city-distance"></strong></div>
-  </div>
+  <section id="map-section">
+   <div id="map" aria-label="Địa cầu hành trình"></div>
+   <p id="map-help" aria-live="polite">Kéo để xoay · Cuộn để phóng gần · ◎ Toàn cầu</p>
+  </section>
  </div>
- <details><summary>Cách đặt điểm và giữ riêng tư</summary>Kéo để xoay, dùng + và − để phóng hoặc thu, nhấn ◎ để về toàn cầu. Chọn một dòng rồi chạm địa cầu hoặc dán vĩ độ, kinh độ vào dòng đó. Kéo ghim để chỉnh. Thêm điểm dừng để tự vẽ từng đoạn. Đường phố từ OpenStreetMap được phóng đại trên mặt cầu. Tuyến riêng lưu trên trình duyệt này, tách khỏi nhật ký công khai. Video xuất ra có thể lộ vị trí. Kiểm tra trước khi chia sẻ. Tuyến và thời gian chỉ để minh họa.</details>
- <dialog id="cinema"><button id="exit-film" aria-label="Đóng">×</button>
- <canvas width="720" height="1280" id="city-screen"></canvas>
- <video id="city-result" controls playsinline hidden></video>
- <div class="line"><button id="pause-city">Dừng</button><input type="range" aria-label="Tua phim" id="seek-city" min="0" max="1000" value="0"></div>
- <div class="line"><button class="play" id="record-city">Xuất video ↓</button><a id="save-city" hidden>Lưu video</a></div>
- <small id="film-msg" role="status"></small></dialog>
+ <dialog id="screen"><button type="button" id="close-screen" aria-label="Đóng">×</button>      <div class="video-frame"><canvas id="video-canvas" width="720" height="1280" aria-label="Bản xem trước video dọc"></canvas><video id="video-result" playsinline controls hidden></video><div class="video-ratio">9:16 · RECAP</div></div>
+
+ <div id="play-actions"></div></dialog>
+ <details id="backup"><summary>Bản nháp trên trình duyệt và sao lưu</summary><p>Địa điểm và ảnh được lưu trên trình duyệt này. Chỉ chia sẻ tệp JSON nếu bạn muốn công khai dữ liệu trong đó.</p><div class="form-actions"><button type="button" class="outline" id="export-data">Xuất trips.json ↓</button><label class="outline import-label">Nhập bản sao JSON<input type="file" id="import-data" accept=".json,application/json"></label></div>
+</details>
 </section>
   <section class="stats" aria-label="Thống kê hành trình">
     <div><strong id="count-trips">0</strong><span>địa điểm đã ghé</span></div>
@@ -56,56 +83,11 @@
     <div><strong id="count-months">0</strong><span>tháng có hành trình</span></div>
     <div><strong id="count-photos">0</strong><span>ảnh kỷ niệm</span></div>
   </section>
-  <section id="map-section" class="section">
-    <div class="section-heading"><div><p class="eyebrow">01 / BẢN ĐỒ KÝ ỨC</p><h2>Nhật ký trên địa cầu.</h2></div><p class="section-note">Mỗi điểm ghim là một câu chuyện.</p></div>
-    <div class="map-shell"><div id="map" aria-label="Bản đồ hành trình"></div><div id="map-fallback" hidden>Bản đồ chưa tải được. Danh sách hành trình bên dưới vẫn sử dụng được.</div></div>
-    <p class="map-note" id="map-help">Kéo để xoay địa cầu. Dùng + và − để thay đổi độ phóng đại.</p>
-  </section>
-  <section id="editor" class="section editor" hidden>
-    <div class="section-heading"><div><p class="eyebrow">CHẾ ĐỘ QUẢN LÝ / LOCAL DRAFT</p><h2>Thêm ký ức mới.</h2></div><button type="button" class="outline" id="new-entry">+ Địa điểm mới</button></div>
-    <p class="editor-notice">Thay đổi chỉ lưu trên trình duyệt này, chưa xuất hiện với người khác. Xuất file <code>trips.json</code> và cập nhật repository để công khai. Chỉ thêm địa điểm, ảnh và ghi chú bạn muốn chia sẻ; tránh địa chỉ nhà hoặc thông tin riêng tư.</p>
-    <form id="trip-form">
-      <input type="hidden" name="id">
-      <div class="form-grid">
-        <label>Địa điểm <span>*</span><input name="place" required maxlength="100" placeholder="Tên địa điểm"></label>
-        <label>Tỉnh / thành <span>*</span><input name="province" required maxlength="80" placeholder="Tỉnh hoặc thành phố"></label>
-        <label>Ngày đi <span>*</span><input type="date" name="date" min="2026-01-01" max="2026-12-31" required></label>
-        <label>Chủ đề<select name="category"><option value="Khám phá">Khám phá</option><option value="Ăn uống">Ăn uống</option><option value="Công việc">Công việc</option><option value="Kỷ niệm">Kỷ niệm</option><option value="Khác">Khác</option></select></label>
-        <label>Vĩ độ (không bắt buộc)<input name="lat" type="number" step="any" min="-90" max="90" placeholder="Chọn trên bản đồ"></label>
-        <label>Kinh độ (không bắt buộc)<input name="lng" type="number" step="any" min="-180" max="180" placeholder="Chọn trên bản đồ"></label>
-      </div>
-      <label>Khoảnh khắc đáng nhớ<textarea name="note" maxlength="1200" rows="4" placeholder="Một vài dòng về chuyến đi..."></textarea></label>
-      <label>Ảnh kỷ niệm (tối đa 4 ảnh)<input type="file" id="photo-input" accept="image/*" multiple></label>
-      <div id="photo-preview" class="photo-preview"></div>
-      <div class="form-actions"><button class="pill" type="submit">Lưu địa điểm</button><button type="button" class="outline" id="export-data">Xuất trips.json ↓</button><label class="outline import-label">Nhập bản sao JSON<input type="file" id="import-data" accept=".json,application/json"></label></div>
-      <p id="editor-status" role="status" aria-live="polite"></p>
-    </form>
-  </section>
   <section id="timeline" class="section">
     <div class="section-heading"><div><p class="eyebrow">02 / TRAVEL LOG</p><h2>Cuốn nhật ký của tôi.</h2></div><p class="section-note">Nhìn lại từng chuyến đi, từng ngày tháng.</p></div>
     <div class="filters"><input id="search" type="search" placeholder="Tìm địa điểm..." aria-label="Tìm địa điểm"><select id="month-filter" aria-label="Lọc theo tháng"><option value="">Tất cả tháng</option></select><select id="category-filter" aria-label="Lọc theo chủ đề"><option value="">Tất cả chủ đề</option></select></div>
     <div id="trip-list"></div>
-    <div id="empty" class="empty"><span class="empty-mark">✳</span><h3>Chuyến đi đầu tiên đang chờ được kể.</h3><p>Nhật ký năm 2026 chưa có nội dung. Hãy bắt đầu bằng một địa điểm đáng nhớ.</p><a class="outline" href="?edit=1#editor">Thêm địa điểm</a></div>
-  </section>
-  <section id="video-section" class="section video-section">
-    <div class="section-heading"><div><p class="eyebrow">03 / 2026 RECAP FILM</p><h2>Biến ký ức thành thước phim.</h2></div><p class="section-note">Video dọc, có đường đi, ảnh và địa điểm theo thời gian.</p></div>
-    <div class="video-layout">
-      <div class="video-controls">
-        <p class="editor-notice">Địa cầu xoay theo ngày đi. <a href="?edit=1#editor">Thêm địa điểm</a> và chạm bản đồ để đặt ít nhất hai điểm khác nhau. Đường cong minh họa hành trình. Ảnh vệ tinh từ NASA Blue Marble. Video được tạo trên máy bạn và không có nhạc.</p>
-        <label>Tiêu đề mở đầu<input id="video-title" maxlength="54" value="2026 đi đâu rồi?"></label>
-        <label>Dòng phụ<input id="video-subtitle" maxlength="70" value="Một năm, những nơi tôi đã đi."></label>
-        <label>Nhịp chuyển cảnh<select id="video-speed"><option value="1.8">Nhanh · 1,8 giây / nơi</option><option value="2.6" selected>Vừa · 2,6 giây / nơi</option><option value="4">Chậm · 4 giây / nơi</option></select></label>
-        <label>Màu đường bay<select id="flight-color"><option value="">Nhiều màu theo chặng</option><option value="#ff729c">Hồng</option><option value="#ffdb45">Vàng</option><option value="#53ffb5">Xanh lá</option><option value="#ffffff">Trắng</option></select></label>
-        <label class="check-label"><input type="checkbox" id="flight-km" checked> Hiện khoảng cách ước tính theo đường chim bay</label>
-        <label>Độ phân giải<select id="video-res"><option value="720" selected>720 × 1280 (nhẹ, phù hợp điện thoại)</option><option value="1080">1080 × 1920 (Full HD)</option></select></label>
-        <label class="check-label"><input type="checkbox" id="video-photos" checked> Hiện ảnh kỷ niệm</label>
-        <div class="video-buttons"><button class="outline" type="button" id="video-preview">Xem thử ▶</button><button class="pill" type="button" id="video-export">Tạo video ↓</button><button class="outline" type="button" id="video-cancel" hidden>Dừng</button></div>
-        <progress id="video-progress" max="1" value="0"></progress>
-        <p id="video-status" role="status" aria-live="polite">Thêm địa điểm để bắt đầu tạo video.</p>
-        <a id="video-download" class="pill" hidden>⬇ Lưu video</a>
-      </div>
-      <div class="video-frame"><canvas id="video-canvas" width="720" height="1280" aria-label="Bản xem trước video dọc"></canvas><video id="video-result" playsinline controls hidden></video><div class="video-ratio">9:16 · RECAP</div></div>
-    </div>
+    <div id="empty" class="empty"><span class="empty-mark">✳</span><h3>Chuyến đi đầu tiên đang chờ được kể.</h3><p>Nhật ký năm 2026 chưa có nội dung. Hãy bắt đầu bằng một địa điểm đáng nhớ.</p><a class="outline" href="#editor">Thêm địa điểm</a></div>
   </section>
 </main>
 <footer><div>DUY. <span>2026 / TRAVEL DIARY</span></div><p>Không phải những nơi đã đến, mà là những gì đã giữ lại.</p><a href="#top" id="back-top">Về đầu trang ↑</a></footer>

@@ -15,12 +15,10 @@
  }).catch(()=>{});
  function look(center,level){
   const [lat,lon]=center,v=unit(center),right=unit([0,lon+90]),north=unit([lat+90,lon]);
-  const k=2**level,local=level>=5,span=Math.PI/2/k;
+  const k=2**level,span=Math.PI/2/k;
   const forward=p=>{
    let x,y,a;
-   if(local){
-    x=wrap(p[1]-lon)*rad;y=merc(p[0])-merc(lat);a=Math.hypot(x,y);
-   }else{
+   {
     const u=unit(p);x=dot(right,u);y=dot(north,u);a=Math.acos(clamp(dot(u,v),-1,1));
    }
    if(a>span)return null;
@@ -29,18 +27,17 @@
   };
   function inverse(x,y){
    const r=Math.hypot(x,y),a=Math.asin(Math.min(1,r))/k,m=Math.sin(a)/(r||1);
-   if(local)return [inv(merc(lat)-y*a/(r||1)),wrap(lon+x*a/(r||1)/rad)];
    const q=v.map((n,i)=>n*Math.cos(a)+m*(x*right[i]-y*north[i]));
    return [Math.asin(clamp(q[1],-1,1))/rad,Math.atan2(q[0],q[2])/rad];
   }
-  return {center,level,forward,inverse,local,span};
+  return {center,level,forward,inverse,span};
  }
  function extent(points){
   if(!points.length)return [[14,106],0];
   const first=points[0][1],xs=points.map(p=>wrap(p[1]-first)),ys=points.map(p=>merc(p[0]));
   const c=[inv((Math.min(...ys)+Math.max(...ys))/2),wrap(first+(Math.min(...xs)+Math.max(...xs))/2)];
   const range=Math.hypot((Math.max(...xs)-Math.min(...xs))*rad,Math.max(...ys)-Math.min(...ys))/2;
-  return [c,range<1e-9?13:clamp(Math.floor(Math.log2(.94/range)),0,18)];
+  return [c,range<1e-9?0:clamp(Math.floor(Math.log2(.94/range)),0,3)];
  }
  function trace(points){
   if(points.length<2)return points;
@@ -58,31 +55,7 @@
   }
   return output;
  }
- const cache=new Map();
- function tile(z,x,y){
-  const key=[z,x,y].join('/');
-  if(cache.has(key))return cache.get(key);
-  const img=new Image();img.crossOrigin='anonymous';img.src='https://tile.openstreetmap.org/'+key+'.png';
-  const task=img.decode().then(()=>img).catch(()=>{cache.delete(key);return null;});
-  cache.set(key,task);if(cache.size>90)cache.delete(cache.keys().next().value);
-  return task;
- }
- async function texture(cam){
-  const z=Math.min(19,cam.level+2),n=2**z;
-  const x0=(cam.center[1]+180)/360*n,y0=(.5-merc(cam.center[0])/tau)*n;
-  const r=cam.span*n/tau,ix=Math.floor(x0-r),iy=Math.floor(y0-r);
-  const buf=document.createElement('canvas');buf.width=(Math.floor(x0+r)-ix+1)*256;buf.height=(Math.floor(y0+r)-iy+1)*256;
-  const ctx=buf.getContext('2d'),tasks=[];
-  for(let x=ix;x<=x0+r;x++)for(let y=iy;y<=y0+r;y++){
-   if(y<0||y>=n)continue;
-   tasks.push(tile(z,(x+n)%n,y).then(img=>{if(img)ctx.drawImage(img,(x-ix)*256,(y-iy)*256);}));
-  }
-  await Promise.all(tasks);
-  const pixels=new Uint32Array(ctx.getImageData(0,0,buf.width,buf.height).data.buffer);
-  return {pixels,width:buf.width,x:(x0-ix)*256,y:(y0-iy)*256,r:r*256};
- }
- // Invert the spherical projection per pixel. Street detail uses a magnified local Mercator patch.
- function sphere(cam,patch,size=640){
+ function sphere(cam,size=640){
   const out=document.createElement('canvas');out.width=out.height=size;
   const ctx=out.getContext('2d'),im=ctx.createImageData(size,size),data=new Uint32Array(im.data.buffer);
   const half=size/2;
@@ -90,10 +63,7 @@
    const x=(i+.5)/half-1,y=(j+.5)/half-1,r2=x*x+y*y;
    if(r2>1)continue;
    let pixel;
-   if(patch){
-    const r=Math.sqrt(r2),f=patch.r*Math.asin(r)/(r||1)*2/Math.PI;
-    pixel=patch.pixels[Math.floor(patch.y+y*f)*patch.width+Math.floor(patch.x+x*f)];
-   }else if(nasa){
+   if(nasa){
     const [lat,lon]=cam.inverse(x,y);
     pixel=nasa[clamp(Math.floor((90-lat)/180*world.height),0,world.height-1)*world.width+Math.floor((lon+180)/360*world.width)%world.width];
    }
@@ -124,7 +94,7 @@
   host.replaceChildren(cvs);
   const controls=document.createElement('div');controls.className='orb-controls';
   controls.innerHTML='<button title="Phóng to" aria-label="Phóng to">+</button><button title="Thu nhỏ" aria-label="Thu nhỏ">−</button><button title="Toàn cầu" aria-label="Toàn cầu">◎</button>';
-  const credit=document.createElement('a');credit.className='orb-credit';credit.href='https://www.openstreetmap.org/copyright';credit.target='_blank';credit.rel='noopener';
+  const credit=document.createElement('a');credit.className='orb-credit';credit.target='_blank';credit.rel='noopener';
   host.append(controls,credit);
   let cam=look([14,106],0),base,points=[],line=[],selected=-1,drag,token=0,waiting;
   let cx,cy,r;
@@ -134,7 +104,7 @@
   function paint(){
    const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
    const s=Math.min(2,devicePixelRatio||1);cvs.width=w*s;cvs.height=h*s;ctx.scale(s,s);
-   cx=w/2;cy=h/2;r=Math.min(w*.435,(h-(host.id==='city-map'?128:45))*.48);
+   cx=w/2;cy=h/2;r=Math.min(w*.435,(h-(65))*.48);
    sky(ctx,w,h);globe(ctx,base,cx,cy,r);
    ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,tau);ctx.clip();
    ctx.beginPath();let pen=false;
@@ -145,21 +115,17 @@
     ctx.beginPath();ctx.arc(...q,13,0,tau);ctx.fillStyle=i===selected?'#c54a21':'#123e37';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();
     ctx.fillStyle='white';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(point.label,q[0],q[1]+4);
    });
-   credit.textContent=cam.local?'© OpenStreetMap':'NASA Blue Marble';
-   credit.href=cam.local?'https://www.openstreetmap.org/copyright':'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/';
+   credit.textContent='NASA Blue Marble';
+   credit.href='https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/';
   }
   function set(center,level,quick=false){
-   cam=look([clamp(center[0],-85,85),wrap(center[1])],clamp(level,0,18));
+   cam=look([clamp(center[0],-85,85),wrap(center[1])],clamp(level,0,4));
    const id=++token;
-   if(quick){base=sphere(cam,null,132);paint();return;}
+   if(quick){base=sphere(cam,132);paint();return;}
    waiting=(async()=>{
     const view=cam;
-    if(!view.local)await ready;
-    else {base=sphere(view,null,132);paint();await new Promise(res=>setTimeout(res,190));}
-    if(id!==token)return;
-    const patch=view.local?await texture(view):null;
-    if(id!==token)return;
-    base=sphere(view,patch,view.local?700:560);paint();
+    await ready;if(id!==token)return;
+    base=sphere(view,560);paint();
    })();
   }
   const zoom=step=>set(cam.center,cam.level+step);
@@ -185,7 +151,7 @@
    drag.moved=true;
    if(drag.pin>=0&&onPlace&&onSelect){points[drag.pin].p=cam.inverse(x,y);paint();return;}
    const old=drag.cam,delta=old.span*.73;
-   set([old.local?inv(merc(old.center[0])+dy*delta):old.center[0]+dy*delta/rad,old.center[1]-dx*delta/rad],old.level,true);
+   set([old.center[0]+dy*delta/rad,old.center[1]-dx*delta/rad],old.level,true);
   };
   cvs.onpointerup=e=>{
    if(!drag||drag.id!==e.pointerId)return;

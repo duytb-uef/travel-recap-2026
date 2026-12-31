@@ -8,14 +8,14 @@ Chạy `python -m http.server 8000` tại thư mục này, truy cập http://loc
 Hoặc mở trực tiếp trang trên GitHub Pages sau khi bật Pages.
 
 ## Thêm địa điểm và ảnh
-1. Mở `?edit=1` (nút Quản lý), điền tên, tỉnh/thành, ngày đi trong năm 2026, chủ đề và ghi chú.
-2. Chọn tọa độ bằng cách chạm bản đồ hoặc nhập vĩ độ/kinh độ, có thể để trống.
+1. Nhập tên thành phố, bấm **Tìm** rồi chọn đúng kết quả. Bạn cũng có thể ghim trực tiếp trên địa cầu hoặc điền tọa độ.
+2. Chọn ngày đi trong năm 2026. Mặc định là 01/01/2026 hoặc ngày cuối hành trình. Điểm trùng ngày giữ thứ tự thêm.
 3. Chọn tối đa 4 ảnh mỗi địa điểm. Ảnh được nén về JPEG và bỏ metadata gốc khi xử lý trong trình duyệt.
-4. Lưu địa điểm. Bản nháp lưu trên trình duyệt (IndexedDB), không thay đổi nội dung công khai.
+4. Bấm **Thêm vào hành trình** cho mỗi điểm. Bản nháp lưu trên trình duyệt (IndexedDB), không thay đổi nội dung công khai.
 5. Xuất `trips.json`. Thay file này trong repo, commit & push. Khi Pages triển khai xong, khách truy cập sẽ thấy nội dung mới.
 6. Có thể nhập lại JSON để khôi phục hoặc tiếp tục trên thiết bị khác. Nếu muốn nhập các ảnh lớn giữ nguyên chất lượng, đặt file ở thư mục `images/` và dùng đường dẫn ảnh trong JSON.
 
-**Lưu ý về riêng tư:** GitHub Pages có thể công khai nội dung đã commit, bao gồm ảnh và tọa độ. Chỉ đưa lên những nơi và hình ảnh bạn muốn chia sẻ. Không đưa địa chỉ nhà, thông tin cá nhân nhạy cảm, token hoặc mật khẩu vào repository. Khi phóng gần địa cầu, trình duyệt tải phần đường phố đang xem từ OpenStreetMap.
+**Lưu ý về riêng tư:** GitHub Pages có thể công khai nội dung đã commit, bao gồm ảnh và tọa độ. Chỉ đưa lên những nơi và hình ảnh bạn muốn chia sẻ. Không đưa địa chỉ nhà, thông tin cá nhân nhạy cảm, token hoặc mật khẩu vào repository. Tìm thành phố gửi từ khóa tới Open-Meteo. Ghim trực tiếp không cần dịch vụ tìm tên.
 
 ## Triển khai trên GitHub Pages
 Tạo repository riêng `duytb-uef/travel-recap-2026` (không ghi đè repository có sẵn).
@@ -24,10 +24,10 @@ chọn Deploy from a branch > main > /(root), rồi Save.
 Kiểm tra URL do GitHub cung cấp sau khi triển khai. URL dự kiến: https://duytb-uef.github.io/travel-recap-2026/.
 
 Không cần GitHub token ở phía client. Các thao tác của khách truy cập không ghi trực tiếp vào repo.
-Bản quyền nền bản đồ thuộc các cộng tác viên OpenStreetMap.
+Tìm thành phố qua Open-Meteo Geocoding API, dữ liệu GeoNames.
 
 ## Tạo video tổng kết dọc 9:16
-- Mở mục **Video** sau khi đã nhập hành trình; ở chế độ Quản lý, video lấy từ bản nháp đang lưu trên trình duyệt.
+- Địa cầu và video dùng chung danh sách địa điểm. Trang chính đọc bản nháp trên trình duyệt. Mở ?public=1 để chỉ xem dữ liệu công khai.
 - Chọn tiêu đề, phụ đề, nhịp chuyển cảnh, độ phân giải 720p hoặc 1080p và có/không hiện ảnh.
 - Bấm Xem thử để xem hoạt ảnh; bấm Tạo video để ghi khung hình Canvas. Giữ trang mở tới khi hoàn tất.
 - Chọn Lưu video. Trang ưu tiên MP4 nếu trình duyệt hỗ trợ ghi MP4, nếu không sẽ dùng WebM. Video không có âm thanh; có thể thêm nhạc mà bạn có quyền sử dụng sau khi lưu.
@@ -39,10 +39,3 @@ Bản quyền nền bản đồ thuộc các cộng tác viên OpenStreetMap.
 
 Font dùng khi render video: Noto Sans và Noto Serif, bản phân phối theo SIL Open Font License 1.1; xem `fonts/LICENSE.txt`.
 Khi nâng cấp từ phiên bản trước, giữ lại `trips.json` đã chứa địa điểm và thư mục ảnh của bạn.
-
-## Phim trên địa cầu
-Kéo để xoay địa cầu. Dùng + và − để phóng gần hoặc thu nhỏ, ◎ để về toàn cầu. Chi tiết phố được phóng đại trên mặt cầu để các điểm gần nhau dễ phân biệt. Mở trang chính để đặt ghim A, B bằng cách chạm bản đồ hoặc dán vĩ độ, kinh độ. Tên chỉ là nhãn. Bạn có thể kéo ghim, thêm điểm dừng, đảo chiều hay quay về điểm đầu. Dùng `?demo=1#studio` để thử với tuyến mẫu riêng biệt.
-
-Các ghim được nối trực tiếp khi tự vẽ. Nút **Tìm đường** gửi tọa độ đến routing.openstreetmap.de (OSRM) theo chế độ ô tô, xe đạp hoặc đi bộ. Xe máy dùng tuyến tự vẽ. Bản đồ dùng các ô ảnh OpenStreetMap đang hiển thị. Thời gian và khoảng cách chỉ là ước tính.
-
-Tuyến riêng lưu trong localStorage trên trình duyệt, tách biệt với trips.json. Tuyến mẫu không ghi đè tuyến riêng. Để bảo vệ vị trí nhà, hãy chọn giao lộ gần đó và kiểm tra phim trước khi chia sẻ. Phim dọc 720 × 1280, không âm thanh, xuất qua MediaRecorder khi trình duyệt hỗ trợ.

@@ -1,6 +1,6 @@
 'use strict';
 const $ = s => document.querySelector(s);
-const editMode = new URLSearchParams(location.search).get('edit') === '1';
+const editMode = !new URLSearchParams(location.search).has('public');
 const form = $('#trip-form');
 const fields = form.elements;
 const categories = ['Khám phá','Ăn uống','Công việc','Kỷ niệm','Khác'];
@@ -40,24 +40,24 @@ function openDB(){
  return dbPromise;
 }
 async function getDraft(){const db=await openDB();return new Promise((res,rej)=>{const r=db.transaction('drafts','readonly').objectStore('drafts').get('trips');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
-async function saveDraft(){try{const db=await openDB();await new Promise((res,rej)=>{const tx=db.transaction('drafts','readwrite');tx.objectStore('drafts').put(trips,'trips');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});status('Đã lưu bản nháp trên trình duyệt. Hãy xuất JSON để sao lưu.');return true;}catch(e){status('Không thể lưu bản nháp trên thiết bị. Xuất JSON ngay để giữ dữ liệu.');return false;}}
+async function saveDraft(){try{const db=await openDB();await new Promise((res,rej)=>{const tx=db.transaction('drafts','readwrite');tx.objectStore('drafts').put(trips,'trips');tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});status('Đã lưu trên trình duyệt.');return true;}catch(e){status('Không thể lưu bản nháp trên thiết bị. Xuất JSON ngay để giữ dữ liệu.');return false;}}
 const hasCoord=t=>t.lat!==null&&t.lng!==null;
 function dateLabel(s){return dateFmt.format(new Date(s+'T00:00:00Z'));}
 function initMap(){
  map=Orb.mount($('#map'),editMode?p=>{
-  fields.lat.value=p[0].toFixed(6);fields.lng.value=p[1].toFixed(6);
-  pendingPin=p;showPins();status('Đã ghim trên địa cầu. Điền tên và lưu địa điểm.');
+  selectedName=null;fields.lat.value=p[0].toFixed(6);fields.lng.value=p[1].toFixed(6);
+  pendingPin=p;showPins();$('#hint').textContent='Đã ghim '+fields.lat.value+', '+fields.lng.value;status('Đã ghim trên địa cầu. Điền tên và lưu địa điểm.');
  }:null,i=>{
   const t=places[i];if(!t)return;
   $('#map-help').textContent=t.place+' · '+t.province+' · '+dateLabel(t.date);
-  map.set([t.lat,t.lng],10);
+  map.set([t.lat,t.lng],2);
  });
- if(editMode)$('#map-help').textContent='Xoay và phóng gần địa cầu rồi chạm để ghim vị trí.';
+ if(editMode)$('#map-help').textContent='Kéo để xoay · Chạm để ghim · ◎ Toàn cầu';
 }
 function showPins(){
  const pts=places.map((t,i)=>({p:[t.lat,t.lng],label:String(i+1)}));
  const path=pts.map(p=>p.p);
- if(pendingPin)pts.push({p:pendingPin,label:'+'});
+ if(pendingPin){pts.push({p:pendingPin,label:'+'});path.push(pendingPin);}
  map.update(pts,path,pendingPin?pts.length-1:-1);
 }
 function getFiltered(){
@@ -80,14 +80,23 @@ function createCard(t){
  body.append(top,text('h3',t.place),text('p',t.province,'province'));if(t.note)body.append(text('p',t.note,'note'));card.append(body);
  if(t.photos.length>1){const gallery=document.createElement('div');gallery.className='gallery';for(const [i,src] of t.photos.entries()){const img=document.createElement('img');img.src=src;img.alt='Ảnh '+(i+1)+' - '+t.place;img.loading='lazy';img.tabIndex=0;img.onclick=()=>openPhoto(src);img.addEventListener('keydown',e=>{if(e.key==='Enter')openPhoto(src);});gallery.append(img);}card.append(gallery);}
  const actions=document.createElement('div');actions.className='card-actions';
- if(hasCoord(t)&&map)actions.append(button('Xem bản đồ ↗',()=>{location.hash='map-section';map.set([t.lat,t.lng],11);$('#map-help').textContent=t.place+' · '+dateLabel(t.date);}));
+ if(hasCoord(t)&&map)actions.append(button('Xem bản đồ ↗',()=>{location.hash='map-section';map.set([t.lat,t.lng],2);$('#map-help').textContent=t.place+' · '+dateLabel(t.date);}));
  if(editMode){actions.append(button('Sửa',()=>editTrip(t)),button('Xóa',async()=>{if(!confirm('Xóa địa điểm "'+t.place+'" khỏi bản nháp?'))return;trips=trips.filter(p=>p.id!==t.id);if(fields.id.value===t.id)resetForm();render();await saveDraft();}));}
  if(actions.children.length)card.append(actions);
  return card;
 }
 function renderMap(filtered){
  places=filtered.filter(hasCoord).sort((a,b)=>a.date.localeCompare(b.date));showPins();
- if(places.length)map.fit(places.map(t=>[t.lat,t.lng]));
+ if(places.length)map.fit(places.map(t=>[t.lat,t.lng]));else map.set([14,106],0);
+ const list=$('#route-list');list.replaceChildren();
+ if(!trips.length)list.textContent='Thêm hai địa điểm để nối đường bay.';
+ for(const [i,t] of [...trips].sort((a,b)=>a.date.localeCompare(b.date)).entries()){
+  const b=button((i+1)+'. '+t.place+(hasCoord(t)?'':' · thiếu tọa độ'),()=>{
+   if(editMode)editTrip(t);if(hasCoord(t))map.set([t.lat,t.lng],1);
+  });
+  list.append(b);
+ }
+ if(!fields.id.value)$('#step-title').textContent=trips.length?'Điểm đến tiếp theo':'Điểm xuất phát';
 }
 function render(){
  $('#count-trips').textContent=trips.length;
@@ -99,22 +108,59 @@ function render(){
  if(!filtered.length){empty.querySelector('h3').textContent=trips.length?'Không tìm thấy địa điểm.':publishedReadFailed&&!editMode?'Chưa tải được dữ liệu.':'Chuyến đi đầu tiên đang chờ được kể.';empty.querySelector('p').textContent=trips.length?'Thử từ khóa hoặc bộ lọc khác.':publishedReadFailed&&!editMode?'Hãy tải lại trang khi có mạng.':'Nhật ký năm 2026 chưa có nội dung. Hãy bắt đầu bằng một địa điểm đáng nhớ.';}
  let lastMonth='',cards;
  for(const t of filtered){const month=t.date.slice(5,7);if(month!==lastMonth){const group=document.createElement('section');group.className='month-group';group.append(text('h3','Tháng '+Number(month)+' / 2026','month-heading'));cards=document.createElement('div');cards.className='cards';group.append(cards);list.append(group);lastMonth=month;}cards.append(createCard(t));}
- renderMap(filtered);
+ renderMap(trips);
  window.dispatchEvent(new CustomEvent("travel:changed",{detail:trips}));
 }
 function previewPhotos(){const el=$('#photo-preview');el.replaceChildren();for(const [i,src] of photos.entries()){const fig=document.createElement('figure');const img=document.createElement('img');img.src=src;img.alt='Ảnh '+(i+1);const remove=text('button','×');remove.type='button';remove.setAttribute('aria-label','Bỏ ảnh '+(i+1));remove.onclick=()=>{photos.splice(i,1);previewPhotos();};fig.append(img,remove);el.append(fig);}}
-function resetForm(){form.reset();fields.id.value='';photos=[];previewPhotos();if(pendingPin&&map){pendingPin=null;showPins();}}
-function editTrip(t){resetForm();for(const key of ['id','place','province','date','category','lat','lng','note'])fields[key].value=t[key]??'';photos=[...t.photos];previewPhotos();$('#editor').scrollIntoView({behavior:'smooth'});status('Đang chỉnh sửa '+t.place);}
+let lookup,selectedName;
+const hint=$('#hint').innerHTML;
+function resetForm(){selectedName=null;lookup?.abort();lookup=null;$('#matches').replaceChildren();$('#hint').innerHTML=hint;$('#add-trip').textContent='Thêm vào hành trình ＋';$('#step-title').textContent=trips.length?'Điểm đến tiếp theo':'Điểm xuất phát';form.reset();fields.date.value=trips.map(t=>t.date).sort().at(-1)||'2026-01-01';fields.id.value='';photos=[];previewPhotos();if(pendingPin&&map){pendingPin=null;showPins();}}
+function editTrip(t){resetForm();$('#step-title').textContent='Sửa địa điểm';$('#add-trip').textContent='Lưu thay đổi';for(const key of ['id','place','province','date','category','lat','lng','note'])fields[key].value=t[key]??'';photos=[...t.photos];previewPhotos();$('#editor').scrollIntoView({behavior:'smooth'});status('Đang chỉnh sửa '+t.place);}
 async function compressPhoto(file){
  if(!file.type.startsWith('image/'))throw new Error('Chỉ chọn tệp ảnh.');
  const url=URL.createObjectURL(file);
  try{const img=new Image();img.src=url;await img.decode();const ratio=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/jpeg',.78);}finally{URL.revokeObjectURL(url);}
 }
 if(editMode){
- $('#editor').hidden=false;$('#edit-link').textContent='Xem bản công khai ↗';$('#edit-link').href='./';
+ $('#editor').hidden=false;
+ const results=$('#matches');
+ async function findPlace(){
+  const query=fields.place.value.trim();
+  if(query.length<2){status('Nhập tên thành phố cần tìm.');fields.place.focus();return;}
+  lookup?.abort();const task=lookup=new AbortController();
+  results.replaceChildren();status('Đang tìm '+query+'…');
+  const timer=setTimeout(()=>task.abort(),10000);
+  try{
+   const alias={'tp.hcm':'Ho Chi Minh City','tp hcm':'Ho Chi Minh City','tphcm':'Ho Chi Minh City','sai gon':'Ho Chi Minh City','hcm':'Ho Chi Minh City'};
+   const term=alias[normalize(query)]||query;
+   const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=vi&name='+encodeURIComponent(term),{signal:task.signal,credentials:'omit'});
+   if(!r.ok)throw Error();
+   const data=await r.json();if(lookup!==task||query!==fields.place.value.trim())return;
+   for(const p of data.results||[]){
+    const title=[...new Set([p.name,p.admin1,p.country].filter(Boolean))].join(', ');
+    results.append(button(title,()=>{
+     selectedName=p.name;fields.place.value=p.name;fields.province.value=p.admin1||p.name;
+     fields.lat.value=p.latitude;fields.lng.value=p.longitude;pendingPin=[p.latitude,p.longitude];
+     results.replaceChildren();$('#hint').textContent='✓ '+title;showPins();
+     map.fit([...places.map(t=>[t.lat,t.lng]),pendingPin]);
+     status('Đã ghim '+p.name+'. Bấm '+$('#add-trip').textContent+' để lưu.');
+    }));
+   }
+   status(results.childElementCount?'Chọn đúng địa điểm trong kết quả.':'Chưa tìm thấy. Thử tên thành phố khác hoặc chạm địa cầu.');
+  }catch{if(lookup===task)status('Không tra được tên. Bạn có thể chạm địa cầu để chọn vị trí.');}
+  finally{clearTimeout(timer);}
+ }
+ $('#find-place').onclick=findPlace;
+ fields.place.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();findPlace();}};
+ fields.place.oninput=()=>{if(selectedName){selectedName=null;fields.lat.value=fields.lng.value=fields.province.value='';pendingPin=null;showPins();$('#hint').innerHTML=hint;}lookup?.abort();lookup=null;results.replaceChildren();status('');};
+
  $('#new-entry').onclick=()=>{resetForm();status('Sẵn sàng thêm địa điểm mới.');fields.place.focus();};
  $('#photo-input').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(photos.length+files.length>4){status('Mỗi địa điểm chỉ được tối đa 4 ảnh.');return;}try{status('Đang xử lý ảnh...');const converted=[];for(const f of files)converted.push(await compressPhoto(f));photos.push(...converted);previewPhotos();status('Ảnh đã được nén; lưu địa điểm để giữ lại.');}catch(err){status('Không thể đọc ảnh: hãy thử JPEG, PNG hoặc WebP.');}};
- form.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(form));try{const t=cleanTrip({...f,id:f.id||uid(),photos:[...photos]});const i=trips.findIndex(x=>x.id===t.id);if(i>=0)trips[i]=t;else trips.push(t);resetForm();$('#search').value='';$('#month-filter').value='';$('#category-filter').value='';render();await saveDraft();}catch(err){status(err.message);}};
+ form.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(form));
+ if(!f.lat&&!f.lng){findPlace();return;}
+ f.province=f.province.trim()||f.place;
+ f.date=f.date||trips.map(t=>t.date).sort().at(-1)||'2026-01-01';
+ try{const t=cleanTrip({...f,id:f.id||uid(),photos:[...photos]});const i=trips.findIndex(x=>x.id===t.id);if(i>=0)trips[i]=t;else trips.push(t);resetForm();$('#search').value='';$('#month-filter').value='';$('#category-filter').value='';render();await saveDraft();}catch(err){status(err.message);}};
  $('#export-data').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(trips,null,2)+'\n'],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='trips.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Đã xuất JSON. Thay file trips.json trên GitHub để cập nhật bản công khai.');};
  $('#import-data').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const data=validateData(JSON.parse(await file.text()));if(trips.length&&!confirm('Thay toàn bộ bản nháp hiện tại bằng file JSON này? Hãy xuất bản sao trước nếu cần.'))return;trips=data;resetForm();render();await saveDraft();}catch(err){status('Không thể nhập: '+err.message);}};
 }
@@ -123,9 +169,10 @@ for(const c of categories){const opt=text('option',c);opt.value=c;$('#category-f
 for(const id of ['search','month-filter','category-filter'])$( '#'+id).addEventListener(id==='search'?'input':'change',render);
 $('#back-top').onclick=e=>{e.preventDefault();window.scrollTo({top:0,behavior:'smooth'});};
 async function start(){
- initMap();
+ form.inert=true;initMap();
+ if(!editMode){$('nav a').href='#studio';$('#edit-link').href='./';$('#edit-link').textContent='Tạo hành trình';$('#backup').hidden=true;$('#empty a').href='./#editor';}
  try{const r=await fetch('./trips.json',{cache:'no-cache'});if(!r.ok)throw new Error('Không tải được dữ liệu');trips=validateData(await r.json());}catch(e){publishedReadFailed=true;}
  if(editMode){try{const draft=await getDraft();if(draft!==undefined)trips=validateData(draft);else if(publishedReadFailed)status('Chưa tải được dữ liệu công khai. Nếu mở từ file, hãy chạy máy chủ HTTP hoặc nhập JSON.');}catch(e){status('Không thể đọc bản nháp. Hãy xuất JSON để sao lưu khi nhập.');}}
- render();
+ render();if(editMode)resetForm();form.inert=false;
 }
 start();
