@@ -1,0 +1,39 @@
+# 2026 · Những nơi tôi đã đi
+
+Website nhật ký hành trình của Trần Bảo Duy. HTML/CSS/JavaScript tĩnh, không cần backend hoặc API key.
+Bản khởi đầu không chứa địa điểm giả hoặc dữ liệu cá nhân.
+
+## Mở thử
+Chạy `python -m http.server 8000` tại thư mục này, truy cập http://localhost:8000/.
+Hoặc mở trực tiếp trang trên GitHub Pages sau khi bật Pages.
+
+## Thêm địa điểm và ảnh
+1. Mở `?edit=1` (nút Quản lý), điền tên, tỉnh/thành, ngày đi trong năm 2026, chủ đề và ghi chú.
+2. Chọn tọa độ bằng cách chạm bản đồ hoặc nhập vĩ độ/kinh độ, có thể để trống.
+3. Chọn tối đa 4 ảnh mỗi địa điểm. Ảnh được nén về JPEG và bỏ metadata gốc khi xử lý trong trình duyệt.
+4. Lưu địa điểm. Bản nháp lưu trên trình duyệt (IndexedDB), không thay đổi nội dung công khai.
+5. Xuất `trips.json`. Thay file này trong repo, commit & push. Khi Pages triển khai xong, khách truy cập sẽ thấy nội dung mới.
+6. Có thể nhập lại JSON để khôi phục hoặc tiếp tục trên thiết bị khác. Nếu muốn nhập các ảnh lớn giữ nguyên chất lượng, đặt file ở thư mục `images/` và dùng đường dẫn ảnh trong JSON.
+
+**Lưu ý về riêng tư:** GitHub Pages có thể công khai nội dung đã commit, bao gồm ảnh và tọa độ. Chỉ đưa lên những nơi và hình ảnh bạn muốn chia sẻ. Không đưa địa chỉ nhà, thông tin cá nhân nhạy cảm, token hoặc mật khẩu vào repository. Bản đồ dùng Leaflet 1.9.4 và OpenStreetMap; cần mạng để xem tile.
+
+## Triển khai trên GitHub Pages
+Tạo repository riêng `duytb-uef/travel-recap-2026` (không ghi đè repository có sẵn).
+Commit các tệp trong thư mục này lên nhánh `main`. Trên GitHub mở Settings > Pages > Build and deployment,
+chọn Deploy from a branch > main > /(root), rồi Save.
+Kiểm tra URL do GitHub cung cấp sau khi triển khai. URL dự kiến: https://duytb-uef.github.io/travel-recap-2026/.
+
+Không cần GitHub token ở phía client. Các thao tác của khách truy cập không ghi trực tiếp vào repo.
+Bản quyền nền bản đồ thuộc các cộng tác viên OpenStreetMap.
+
+## Tạo video tổng kết dọc 9:16
+- Mở mục **Video** sau khi đã nhập hành trình; ở chế độ Quản lý, video lấy từ bản nháp đang lưu trên trình duyệt.
+- Chọn tiêu đề, phụ đề, nhịp chuyển cảnh, độ phân giải 720p hoặc 1080p và có/không hiện ảnh.
+- Bấm Xem thử để xem hoạt ảnh; bấm Tạo video để ghi khung hình Canvas. Giữ trang mở tới khi hoàn tất.
+- Chọn Lưu video. Trang ưu tiên MP4 nếu trình duyệt hỗ trợ ghi MP4, nếu không sẽ dùng WebM. Video không có âm thanh; có thể thêm nhạc mà bạn có quyền sử dụng sau khi lưu.
+- Video dùng đường nối tọa độ thẳng, không tính khoảng cách hoặc yêu cầu API chỉ đường; những điểm chưa có tọa độ vẫn xuất hiện bằng tên, ngày và ảnh.
+- Bản đồ vector trong video lấy từ Natural Earth (public domain), bản phân phối world-atlas land-110m (https://github.com/topojson/world-atlas). File `land-110m.json` được đóng gói sẵn, không phụ thuộc tile trực tuyến khi tạo clip.
+- Tất cả tác vụ nhập và tạo video diễn ra trên thiết bị của bạn; ảnh và video không tự động tải lên server. Bản công khai GitHub Pages chỉ đọc `trips.json` đã commit.
+
+Font dùng khi render video: Noto Sans và Noto Serif, bản phân phối theo SIL Open Font License 1.1; xem `fonts/LICENSE.txt`.
+Khi nâng cấp từ phiên bản trước, giữ lại `trips.json` đã chứa địa điểm và thư mục ảnh của bạn.

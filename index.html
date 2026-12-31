@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183e38">
+<title>2026 · Những nơi tôi đã đi</title>
+<meta name="description" content="Một năm, những miền đất và những ký ức đáng giữ lại.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="./styles.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script defer src="./app.js"></script>
+<script defer src="./video.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="./"><span class="brand-mark">✳</span><span>DUY.<small> travel diary</small></span></a>
+  <nav><a href="#map-section">Bản đồ</a><a href="#timeline">Hành trình</a><a href="#video-section">Video</a><a href="?edit=1" class="nav-editor" id="edit-link">Quản lý ↗</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot"></span> PERSONAL JOURNAL · 01</p>
+      <h1>Những nơi<br>tôi đã <em>đi.</em></h1>
+      <p class="intro">Một năm, những miền đất, những bức ảnh.<br>Và những khoảnh khắc tôi muốn nhớ mãi.</p>
+      <a class="pill" href="#map-section">Khám phá hành trình <span>↘</span></a>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="art-grid"></div><div class="route r1"></div><div class="route r2"></div><div class="route r3"></div>
+      <span class="pin p1"></span><span class="pin p2"></span><span class="pin p3"></span>
+      <div class="year-display">2026<span>01 — 12</span></div>
+      <div class="stamp">THE<br>YEAR IN<br>PLACES <span>✳</span></div>
+      <div class="art-caption">Đi để thấy. Trở về để nhớ.</div>
+    </div>
+  </section>
+  <section class="stats" aria-label="Thống kê hành trình">
+    <div><strong id="count-trips">0</strong><span>địa điểm đã ghé</span></div>
+    <div><strong id="count-provinces">0</strong><span>tỉnh / thành</span></div>
+    <div><strong id="count-months">0</strong><span>tháng có hành trình</span></div>
+    <div><strong id="count-photos">0</strong><span>ảnh kỷ niệm</span></div>
+  </section>
+  <section id="map-section" class="section">
+    <div class="section-heading"><div><p class="eyebrow">01 / BẢN ĐỒ KÝ ỨC</p><h2>Từng điểm trên bản đồ.</h2></div><p class="section-note">Mỗi điểm ghim là một câu chuyện.</p></div>
+    <div class="map-shell"><div id="map" aria-label="Bản đồ hành trình"></div><div id="map-fallback" hidden>Bản đồ chưa tải được. Danh sách hành trình bên dưới vẫn sử dụng được.</div><span class="map-label">✳ &nbsp; 2026 · MY MAP</span></div>
+    <p class="map-note" id="map-help">Chọn một điểm trên bản đồ để xem địa điểm và ngày ghé thăm.</p>
+  </section>
+  <section id="editor" class="section editor" hidden>
+    <div class="section-heading"><div><p class="eyebrow">CHẾ ĐỘ QUẢN LÝ / LOCAL DRAFT</p><h2>Thêm ký ức mới.</h2></div><button type="button" class="outline" id="new-entry">+ Địa điểm mới</button></div>
+    <p class="editor-notice">Thay đổi chỉ lưu trên trình duyệt này, chưa xuất hiện với người khác. Xuất file <code>trips.json</code> và cập nhật repository để công khai. Chỉ thêm địa điểm, ảnh và ghi chú bạn muốn chia sẻ; tránh địa chỉ nhà hoặc thông tin riêng tư.</p>
+    <form id="trip-form">
+      <input type="hidden" name="id">
+      <div class="form-grid">
+        <label>Địa điểm <span>*</span><input name="place" required maxlength="100" placeholder="Tên địa điểm"></label>
+        <label>Tỉnh / thành <span>*</span><input name="province" required maxlength="80" placeholder="Tỉnh hoặc thành phố"></label>
+        <label>Ngày đi <span>*</span><input type="date" name="date" min="2026-01-01" max="2026-12-31" required></label>
+        <label>Chủ đề<select name="category"><option value="Khám phá">Khám phá</option><option value="Ăn uống">Ăn uống</option><option value="Công việc">Công việc</option><option value="Kỷ niệm">Kỷ niệm</option><option value="Khác">Khác</option></select></label>
+        <label>Vĩ độ (không bắt buộc)<input name="lat" type="number" step="any" min="-90" max="90" placeholder="Chọn trên bản đồ"></label>
+        <label>Kinh độ (không bắt buộc)<input name="lng" type="number" step="any" min="-180" max="180" placeholder="Chọn trên bản đồ"></label>
+      </div>
+      <label>Khoảnh khắc đáng nhớ<textarea name="note" maxlength="1200" rows="4" placeholder="Một vài dòng về chuyến đi..."></textarea></label>
+      <label>Ảnh kỷ niệm (tối đa 4 ảnh)<input type="file" id="photo-input" accept="image/*" multiple></label>
+      <div id="photo-preview" class="photo-preview"></div>
+      <div class="form-actions"><button class="pill" type="submit">Lưu địa điểm</button><button type="button" class="outline" id="export-data">Xuất trips.json ↓</button><label class="outline import-label">Nhập bản sao JSON<input type="file" id="import-data" accept=".json,application/json"></label></div>
+      <p id="editor-status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+  <section id="timeline" class="section">
+    <div class="section-heading"><div><p class="eyebrow">02 / TRAVEL LOG</p><h2>Cuốn nhật ký của tôi.</h2></div><p class="section-note">Nhìn lại từng chuyến đi, từng ngày tháng.</p></div>
+    <div class="filters"><input id="search" type="search" placeholder="Tìm địa điểm..." aria-label="Tìm địa điểm"><select id="month-filter" aria-label="Lọc theo tháng"><option value="">Tất cả tháng</option></select><select id="category-filter" aria-label="Lọc theo chủ đề"><option value="">Tất cả chủ đề</option></select></div>
+    <div id="trip-list"></div>
+    <div id="empty" class="empty"><span class="empty-mark">✳</span><h3>Chuyến đi đầu tiên đang chờ được kể.</h3><p>Nhật ký năm 2026 chưa có nội dung. Hãy bắt đầu bằng một địa điểm đáng nhớ.</p><a class="outline" href="?edit=1#editor">Thêm địa điểm</a></div>
+  </section>
+  <section id="video-section" class="section video-section">
+    <div class="section-heading"><div><p class="eyebrow">03 / 2026 RECAP FILM</p><h2>Biến ký ức thành thước phim.</h2></div><p class="section-note">Video dọc, có đường đi, ảnh và địa điểm theo thời gian.</p></div>
+    <div class="video-layout">
+      <div class="video-controls">
+        <p class="editor-notice">Video dùng các địa điểm đã lưu (bản công khai hoặc bản nháp trong Quản lý). Tọa độ giúp vẽ đường nối ước lệ; đây không phải chỉ dẫn giao thông hoặc quãng đường thực. Video được tạo trên máy bạn và không có nhạc.</p>
+        <label>Tiêu đề mở đầu<input id="video-title" maxlength="54" value="2026 đi đâu rồi?"></label>
+        <label>Dòng phụ<input id="video-subtitle" maxlength="70" value="Một năm, những nơi tôi đã đi."></label>
+        <label>Nhịp chuyển cảnh<select id="video-speed"><option value="1.8">Nhanh · 1,8 giây / nơi</option><option value="2.6" selected>Vừa · 2,6 giây / nơi</option><option value="4">Chậm · 4 giây / nơi</option></select></label>
+        <label>Độ phân giải<select id="video-res"><option value="720" selected>720 × 1280 (nhẹ, phù hợp điện thoại)</option><option value="1080">1080 × 1920 (Full HD)</option></select></label>
+        <label class="check-label"><input type="checkbox" id="video-photos" checked> Hiện ảnh kỷ niệm</label>
+        <div class="video-buttons"><button class="outline" type="button" id="video-preview">Xem thử ▶</button><button class="pill" type="button" id="video-export">Tạo video ↓</button><button class="outline" type="button" id="video-cancel" hidden>Dừng</button></div>
+        <progress id="video-progress" max="1" value="0"></progress>
+        <p id="video-status" role="status" aria-live="polite">Thêm địa điểm để bắt đầu tạo video.</p>
+        <a id="video-download" class="pill" hidden>⬇ Lưu video</a>
+      </div>
+      <div class="video-frame"><canvas id="video-canvas" width="720" height="1280" aria-label="Bản xem trước video dọc"></canvas><video id="video-result" playsinline controls hidden></video><div class="video-ratio">9:16 · RECAP</div></div>
+    </div>
+  </section>
+</main>
+<footer><div>DUY. <span>2026 / TRAVEL DIARY</span></div><p>Không phải những nơi đã đến, mà là những gì đã giữ lại.</p><a href="#top" id="back-top">Về đầu trang ↑</a></footer>
+</body>
+</html>
