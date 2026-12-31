@@ -15,7 +15,7 @@ Hoặc mở trực tiếp trang trên GitHub Pages sau khi bật Pages.
 5. Xuất `trips.json`. Thay file này trong repo, commit & push. Khi Pages triển khai xong, khách truy cập sẽ thấy nội dung mới.
 6. Có thể nhập lại JSON để khôi phục hoặc tiếp tục trên thiết bị khác. Nếu muốn nhập các ảnh lớn giữ nguyên chất lượng, đặt file ở thư mục `images/` và dùng đường dẫn ảnh trong JSON.
 
-**Lưu ý về riêng tư:** GitHub Pages có thể công khai nội dung đã commit, bao gồm ảnh và tọa độ. Chỉ đưa lên những nơi và hình ảnh bạn muốn chia sẻ. Không đưa địa chỉ nhà, thông tin cá nhân nhạy cảm, token hoặc mật khẩu vào repository. Bản đồ dùng Leaflet 1.9.4 và OpenStreetMap; cần mạng để xem tile.
+**Lưu ý về riêng tư:** GitHub Pages có thể công khai nội dung đã commit, bao gồm ảnh và tọa độ. Chỉ đưa lên những nơi và hình ảnh bạn muốn chia sẻ. Không đưa địa chỉ nhà, thông tin cá nhân nhạy cảm, token hoặc mật khẩu vào repository. Khi phóng gần địa cầu, trình duyệt tải phần đường phố đang xem từ OpenStreetMap.
 
 ## Triển khai trên GitHub Pages
 Tạo repository riêng `duytb-uef/travel-recap-2026` (không ghi đè repository có sẵn).
@@ -40,8 +40,8 @@ Bản quyền nền bản đồ thuộc các cộng tác viên OpenStreetMap.
 Font dùng khi render video: Noto Sans và Noto Serif, bản phân phối theo SIL Open Font License 1.1; xem `fonts/LICENSE.txt`.
 Khi nâng cấp từ phiên bản trước, giữ lại `trips.json` đã chứa địa điểm và thư mục ảnh của bạn.
 
-## Phim nội thành
-Mở trang chính để đặt ghim A, B bằng cách chạm bản đồ hoặc dán vĩ độ, kinh độ. Tên chỉ là nhãn. Bạn có thể kéo ghim, thêm điểm dừng, đảo chiều hay quay về điểm đầu. Dùng `?demo=1#studio` để thử với tuyến mẫu riêng biệt.
+## Phim trên địa cầu
+Kéo để xoay địa cầu. Dùng + và − để phóng gần hoặc thu nhỏ, ◎ để về toàn cầu. Chi tiết phố được phóng đại trên mặt cầu để các điểm gần nhau dễ phân biệt. Mở trang chính để đặt ghim A, B bằng cách chạm bản đồ hoặc dán vĩ độ, kinh độ. Tên chỉ là nhãn. Bạn có thể kéo ghim, thêm điểm dừng, đảo chiều hay quay về điểm đầu. Dùng `?demo=1#studio` để thử với tuyến mẫu riêng biệt.
 
 Các ghim được nối trực tiếp khi tự vẽ. Nút **Tìm đường** gửi tọa độ đến routing.openstreetmap.de (OSRM) theo chế độ ô tô, xe đạp hoặc đi bộ. Xe máy dùng tuyến tự vẽ. Bản đồ dùng các ô ảnh OpenStreetMap đang hiển thị. Thời gian và khoảng cách chỉ là ước tính.
 

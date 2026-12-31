@@ -61,10 +61,9 @@
    if(!validCoord(p))return;
    const v=unit(p.lng,p.lat),prev=stops.at(-1);
    const angle=prev?Math.acos(clamp(dot(prev.v,v),-1,1)):0;
-   const radius=angle>0?clamp(405/angle,360,6600):prev?.radius||1650;
-   stops.push({v,i,p,prev,radius,km:6371*angle,color:byId('flight-color').value||palette[(stops.length+4)%5],path:prev?leg(prev.v,v):null});
+   stops.push({v,i,p,prev,km:6371*angle,color:byId('flight-color').value||palette[(stops.length+4)%5],path:prev?leg(prev.v,v):null});
   });
-  if(stops.length>1)stops[0].radius=stops[1].radius;return stops;
+  return stops;
  }
  function disk(x,y,r,color){
   ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fillStyle=color;ctx.fill();
@@ -78,8 +77,7 @@
   const right=[Math.cos(lon),0,-Math.sin(lon)];
   const north=[-Math.sin(lon)*Math.sin(lat),Math.cos(lat),-Math.cos(lon)*Math.sin(lat)];
   const front=unit(lon/rad,lat/rad),cy=448+172*zoom;
-  const target=last?.radius||1650, start=last?.prev?.radius||target;
-  const R=288+(start+(target-start)*t-288)*zoom;
+  const R=288+33*zoom;
   ctx.save();ctx.translate(360,cy);
   const halo=ctx.createRadialGradient(0,0,R-1,0,0,R+38);
   halo.addColorStop(0,'#86f5e653');halo.addColorStop(1,'#86f5e600');

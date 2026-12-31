@@ -7,9 +7,9 @@ const categories = ['Khám phá','Ăn uống','Công việc','Kỷ niệm','Khá
 const dateFmt = new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
 const text = (tag, value, cls) => {const el = document.createElement(tag); if(cls) el.className=cls; el.textContent=value; return el;};
 const uid = () => globalThis.crypto?.randomUUID?.() || 'trip-'+Date.now()+'-'+Math.random().toString(16).slice(2);
-let trips=[], photos=[], map, layer, pendingPin, dbPromise;
+let trips=[], photos=[], map, pendingPin, dbPromise;
 window.getTravelEntries=()=>trips.map(t=>({...t,photos:[...t.photos]}));
-let markers = new Map();
+let places=[];
 let publishedReadFailed = false;
 const status = message => { $('#editor-status').textContent = message; };
 const normalize = value => value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim();
@@ -44,18 +44,21 @@ async function saveDraft(){try{const db=await openDB();await new Promise((res,re
 const hasCoord=t=>t.lat!==null&&t.lng!==null;
 function dateLabel(s){return dateFmt.format(new Date(s+'T00:00:00Z'));}
 function initMap(){
- if(!globalThis.L){$('#map-fallback').hidden=false;return;}
- try{
-  map=L.map('map',{scrollWheelZoom:false}).setView([16.2,107.8],5);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-  layer=L.layerGroup().addTo(map);
-  if(editMode){$('#map-help').textContent='Chạm vào bản đồ nếu muốn ghim tọa độ cho địa điểm đang nhập.';map.on('click',e=>{
-   fields.lat.value=e.latlng.lat.toFixed(4);fields.lng.value=e.latlng.lng.toFixed(4);
-   if(pendingPin)map.removeLayer(pendingPin);
-   pendingPin=L.circleMarker(e.latlng,{radius:8,color:'#fff',weight:2,fillColor:'#183e38',fillOpacity:1}).addTo(map);
-   status('Đã chọn tọa độ. Điền các thông tin khác rồi lưu địa điểm.');
-  });}
- }catch(e){$('#map-fallback').hidden=false;map=null;}
+ map=Orb.mount($('#map'),editMode?p=>{
+  fields.lat.value=p[0].toFixed(6);fields.lng.value=p[1].toFixed(6);
+  pendingPin=p;showPins();status('Đã ghim trên địa cầu. Điền tên và lưu địa điểm.');
+ }:null,i=>{
+  const t=places[i];if(!t)return;
+  $('#map-help').textContent=t.place+' · '+t.province+' · '+dateLabel(t.date);
+  map.set([t.lat,t.lng],10);
+ });
+ if(editMode)$('#map-help').textContent='Xoay và phóng gần địa cầu rồi chạm để ghim vị trí.';
+}
+function showPins(){
+ const pts=places.map((t,i)=>({p:[t.lat,t.lng],label:String(i+1)}));
+ const path=pts.map(p=>p.p);
+ if(pendingPin)pts.push({p:pendingPin,label:'+'});
+ map.update(pts,path,pendingPin?pts.length-1:-1);
 }
 function getFiltered(){
  const q=normalize($('#search').value),month=$('#month-filter').value,category=$('#category-filter').value;
@@ -77,19 +80,14 @@ function createCard(t){
  body.append(top,text('h3',t.place),text('p',t.province,'province'));if(t.note)body.append(text('p',t.note,'note'));card.append(body);
  if(t.photos.length>1){const gallery=document.createElement('div');gallery.className='gallery';for(const [i,src] of t.photos.entries()){const img=document.createElement('img');img.src=src;img.alt='Ảnh '+(i+1)+' - '+t.place;img.loading='lazy';img.tabIndex=0;img.onclick=()=>openPhoto(src);img.addEventListener('keydown',e=>{if(e.key==='Enter')openPhoto(src);});gallery.append(img);}card.append(gallery);}
  const actions=document.createElement('div');actions.className='card-actions';
- if(hasCoord(t)&&map)actions.append(button('Xem bản đồ ↗',()=>{location.hash='map-section';map.setView([t.lat,t.lng],11);markers.get(t.id)?.openPopup();}));
+ if(hasCoord(t)&&map)actions.append(button('Xem bản đồ ↗',()=>{location.hash='map-section';map.set([t.lat,t.lng],11);$('#map-help').textContent=t.place+' · '+dateLabel(t.date);}));
  if(editMode){actions.append(button('Sửa',()=>editTrip(t)),button('Xóa',async()=>{if(!confirm('Xóa địa điểm "'+t.place+'" khỏi bản nháp?'))return;trips=trips.filter(p=>p.id!==t.id);if(fields.id.value===t.id)resetForm();render();await saveDraft();}));}
  if(actions.children.length)card.append(actions);
  return card;
 }
 function renderMap(filtered){
- if(!map||!layer)return;layer.clearLayers();markers.clear();const points=[];
- for(const t of filtered.filter(hasCoord)){
-  const icon=L.divIcon({className:'map-pin',iconSize:[24,24],iconAnchor:[12,12]});
-  const marker=L.marker([t.lat,t.lng],{icon,title:t.place}).addTo(layer);
-  const popup=document.createElement('div');popup.append(text('strong',t.place),text('span',t.province+' · '+dateLabel(t.date)));const link=text('a','Xem ký ức');link.href='#trip-'+t.id;popup.append(document.createElement('br'),link);marker.bindPopup(popup);markers.set(t.id,marker);points.push([t.lat,t.lng]);
- }
- if(points.length===1)map.setView(points[0],9);else if(points.length>1)map.fitBounds(points,{padding:[35,35],maxZoom:10});
+ places=filtered.filter(hasCoord).sort((a,b)=>a.date.localeCompare(b.date));showPins();
+ if(places.length)map.fit(places.map(t=>[t.lat,t.lng]));
 }
 function render(){
  $('#count-trips').textContent=trips.length;
@@ -105,7 +103,7 @@ function render(){
  window.dispatchEvent(new CustomEvent("travel:changed",{detail:trips}));
 }
 function previewPhotos(){const el=$('#photo-preview');el.replaceChildren();for(const [i,src] of photos.entries()){const fig=document.createElement('figure');const img=document.createElement('img');img.src=src;img.alt='Ảnh '+(i+1);const remove=text('button','×');remove.type='button';remove.setAttribute('aria-label','Bỏ ảnh '+(i+1));remove.onclick=()=>{photos.splice(i,1);previewPhotos();};fig.append(img,remove);el.append(fig);}}
-function resetForm(){form.reset();fields.id.value='';photos=[];previewPhotos();if(pendingPin&&map){map.removeLayer(pendingPin);pendingPin=null;}}
+function resetForm(){form.reset();fields.id.value='';photos=[];previewPhotos();if(pendingPin&&map){pendingPin=null;showPins();}}
 function editTrip(t){resetForm();for(const key of ['id','place','province','date','category','lat','lng','note'])fields[key].value=t[key]??'';photos=[...t.photos];previewPhotos();$('#editor').scrollIntoView({behavior:'smooth'});status('Đang chỉnh sửa '+t.place);}
 async function compressPhoto(file){
  if(!file.type.startsWith('image/'))throw new Error('Chỉ chọn tệp ảnh.');
