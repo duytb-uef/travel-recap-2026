@@ -15,7 +15,7 @@ Hoặc mở trực tiếp trang trên GitHub Pages sau khi bật Pages.
 5. Xuất `trips.json`. Thay file này trong repo, commit & push. Khi Pages triển khai xong, khách truy cập sẽ thấy nội dung mới.
 6. Có thể nhập lại JSON để khôi phục hoặc tiếp tục trên thiết bị khác. Nếu muốn nhập các ảnh lớn giữ nguyên chất lượng, đặt file ở thư mục `images/` và dùng đường dẫn ảnh trong JSON.
 
-**Lưu ý về riêng tư:** GitHub Pages có thể công khai nội dung đã commit, bao gồm ảnh và tọa độ. Chỉ đưa lên những nơi và hình ảnh bạn muốn chia sẻ. Không đưa địa chỉ nhà, thông tin cá nhân nhạy cảm, token hoặc mật khẩu vào repository. Tìm thành phố gửi từ khóa tới Open-Meteo. Ghim trực tiếp không cần dịch vụ tìm tên.
+**Lưu ý về riêng tư:** GitHub Pages có thể công khai nội dung đã commit, bao gồm ảnh và tọa độ. Chỉ đưa lên những nơi và hình ảnh bạn muốn chia sẻ. Không đưa địa chỉ nhà, thông tin cá nhân nhạy cảm, token hoặc mật khẩu vào repository. Nút Tìm gửi từ khóa địa danh đến Photon và Open-Meteo. Ghim trực tiếp không cần dịch vụ tìm tên.
 
 ## Triển khai trên GitHub Pages
 Tạo repository riêng `duytb-uef/travel-recap-2026` (không ghi đè repository có sẵn).
@@ -24,7 +24,7 @@ chọn Deploy from a branch > main > /(root), rồi Save.
 Kiểm tra URL do GitHub cung cấp sau khi triển khai. URL dự kiến: https://duytb-uef.github.io/travel-recap-2026/.
 
 Không cần GitHub token ở phía client. Các thao tác của khách truy cập không ghi trực tiếp vào repo.
-Tìm thành phố qua Open-Meteo Geocoding API, dữ liệu GeoNames.
+Tra địa danh qua [Photon](https://photon.komoot.io/) với dữ liệu © OpenStreetMap contributors và Open-Meteo Geocoding API với dữ liệu GeoNames. Tìm UEF hoặc tên trường dùng ghim trụ sở từ [trang liên hệ UEF](https://www.uef.edu.vn/lien-he).
 
 ## Tạo video tổng kết dọc 9:16
 - Địa cầu và video dùng chung danh sách địa điểm. Trang chính đọc bản nháp trên trình duyệt. Mở ?public=1 để chỉ xem dữ liệu công khai.

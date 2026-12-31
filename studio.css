@@ -56,3 +56,6 @@
 @media(max-height:740px){#screen .video-frame{width:min(100%,35vh)}}
 #studio #render-film{display:block;padding:9px 18px;font-size:13px;background:#e2f6ee;color:#103d34;margin:5px auto}
 #screen .video-frame{width:min(100%,34vh)}
+#studio #matches{max-height:224px;overscroll-behavior:contain}
+#studio #matches button{font:600 13px/1.55 RecapSans,system-ui;padding:10px 12px;border:1px solid #d6e1d9;background:#eff6f1}
+#studio #matches button:hover,#studio #matches button:focus-visible{background:#dbece3}

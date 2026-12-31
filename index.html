@@ -8,11 +8,11 @@
 <meta name="description" content="Một năm, những miền đất và những ký ức đáng giữ lại.">
 <link rel="stylesheet" href="./styles.css">
 <script defer src="./orb.js?v=one"></script>
-<script defer src="./app.js?v=one"></script>
+<script defer src="./app.js?v=places2"></script>
 <script defer src="./earth.js"></script>
 <script defer src="./journey.js?v=orbit26"></script>
 <script defer src="./video.js?v=orbit26"></script>
-<link rel='stylesheet' href='./studio.css?v=orbit26'>
+<link rel='stylesheet' href='./studio.css?v=places2'>
 <script defer src='./studio.js?v=orb'></script></head>
 <body>
 <header class="topbar">
@@ -31,9 +31,9 @@
      <input type="hidden" name="id">
      <div class="row"><strong id="step-title">Điểm xuất phát</strong><button type="button" id="new-entry">Nhập lại</button></div>
      <label for="place">Tên địa điểm</label>
-     <div class="row"><input id="place" name="place" required maxlength="100" placeholder="Ví dụ: Đà Nẵng"><button class="outline" type="button" id="find-place">Tìm</button></div>
-     <div id="matches"></div>
-     <small id="hint">Bấm Tìm để tra tên thành phố qua <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> hoặc chạm trực tiếp lên địa cầu.</small>
+     <div class="row"><input id="place" name="place" required maxlength="100" placeholder="UEF, Chợ Bến Thành, Đà Nẵng…"><button class="outline" type="button" id="find-place">Tìm</button></div>
+     <div id="matches" aria-live="polite"></div>
+     <small id="hint">Bấm Tìm để tra địa danh qua <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> (© OpenStreetMap) và <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Với địa chỉ riêng, chạm địa cầu để ghim.</small>
      <div class="row"><label>Tỉnh / thành<input name="province" maxlength="80" placeholder="Theo địa điểm"></label><label>Ngày đi<input type="date" name="date" value="2026-01-01" required min="2026-01-01" max="2026-12-31"></label></div>
      <details id="more"><summary>Ảnh, ghi chú và tọa độ</summary><div class="form-grid">
         <label>Chủ đề<select name="category"><option value="Khám phá">Khám phá</option><option value="Ăn uống">Ăn uống</option><option value="Công việc">Công việc</option><option value="Kỷ niệm">Kỷ niệm</option><option value="Khác">Khác</option></select></label>
@@ -91,7 +91,7 @@
   </section>
   <section id="timeline" class="section">
     <div class="section-heading"><div><p class="eyebrow">02 / TRAVEL LOG</p><h2>Cuốn nhật ký của tôi.</h2></div><p class="section-note">Nhìn lại từng chuyến đi, từng ngày tháng.</p></div>
-    <div class="filters"><input id="search" type="search" placeholder="Tìm địa điểm..." aria-label="Tìm địa điểm"><select id="month-filter" aria-label="Lọc theo tháng"><option value="">Tất cả tháng</option></select><select id="category-filter" aria-label="Lọc theo chủ đề"><option value="">Tất cả chủ đề</option></select></div>
+    <div class="filters"><input id="search" type="search" placeholder="Lọc địa điểm đã lưu…" aria-label="Lọc địa điểm đã lưu"><select id="month-filter" aria-label="Lọc theo tháng"><option value="">Tất cả tháng</option></select><select id="category-filter" aria-label="Lọc theo chủ đề"><option value="">Tất cả chủ đề</option></select></div>
     <div id="trip-list"></div>
     <div id="empty" class="empty"><span class="empty-mark">✳</span><h3>Chuyến đi đầu tiên đang chờ được kể.</h3><p>Nhật ký năm 2026 chưa có nội dung. Hãy bắt đầu bằng một địa điểm đáng nhớ.</p><a class="outline" href="#editor">Thêm địa điểm</a></div>
   </section>
