@@ -31,7 +31,8 @@ Bản quyền nền bản đồ thuộc các cộng tác viên OpenStreetMap.
 - Chọn tiêu đề, phụ đề, nhịp chuyển cảnh, độ phân giải 720p hoặc 1080p và có/không hiện ảnh.
 - Bấm Xem thử để xem hoạt ảnh; bấm Tạo video để ghi khung hình Canvas. Giữ trang mở tới khi hoàn tất.
 - Chọn Lưu video. Trang ưu tiên MP4 nếu trình duyệt hỗ trợ ghi MP4, nếu không sẽ dùng WebM. Video không có âm thanh; có thể thêm nhạc mà bạn có quyền sử dụng sau khi lưu.
-- Video dùng đường nối tọa độ thẳng, không tính khoảng cách hoặc yêu cầu API chỉ đường; những điểm chưa có tọa độ vẫn xuất hiện bằng tên, ngày và ảnh.
+- Bấm **Xem thử mẫu** khi chưa có dữ liệu để xem địa cầu xoay. Các điểm mẫu chỉ dùng để minh họa và không được lưu vào nhật ký.
+- Chọn ít nhất hai vị trí khác nhau trên bản đồ. Địa cầu nối các điểm có tọa độ bằng đường cong theo ngày đi. Tuyến đường chỉ mang tính minh họa. Những điểm chưa có tọa độ vẫn xuất hiện bằng tên, ngày và ảnh.
 - Bản đồ vector trong video lấy từ Natural Earth (public domain), bản phân phối world-atlas land-110m (https://github.com/topojson/world-atlas). File `land-110m.json` được đóng gói sẵn, không phụ thuộc tile trực tuyến khi tạo clip.
 - Tất cả tác vụ nhập và tạo video diễn ra trên thiết bị của bạn; ảnh và video không tự động tải lên server. Bản công khai GitHub Pages chỉ đọc `trips.json` đã commit.
 
