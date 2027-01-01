@@ -43,6 +43,7 @@
  function lanes(points){
   const pairs=new Map(),result=[];
   for(let i=1;i<points.length;i++){
+   if(!points[i-1]||!points[i])continue;
    const a=points[i-1].join(','),b=points[i].join(',');
    const key=a<b?a+'|'+b:b+'|'+a;
    if(!pairs.has(key))pairs.set(key,[]);

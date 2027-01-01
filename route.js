@@ -7,18 +7,20 @@ function visitCount(value) {
 // Generate return stops for playback without duplicating the stored journal.
 function buildRoute(points, roundTrips) {
  const home = points[0];
- if (points.length < 2 || home.lat == null || home.lng == null) return points;
- const atHome = p => p?.lat === home.lat && p?.lng === home.lng;
+ if (points.length < 2) return points;
+ const same = (a,b) => !!a && !!b && (a.lat == null || b.lat == null
+  ? a.lat == null && b.lat == null && a.place.trim().toLowerCase() === b.place.trim().toLowerCase()
+  : a.lat === b.lat && a.lng === b.lng);
+ const atHome = p => same(p,home);
  const route = [home];
  for (let i = 1; i < points.length; i++) {
   const point = points[i];
   if (roundTrips && atHome(point) && atHome(route.at(-1))) continue;
   const start = roundTrips ? home : points[i-1];
-  const count = point.lat == null || point.lng == null || start.lat == null || start.lng == null ||
-   (point.lat === start.lat && point.lng === start.lng) ? 1 : visitCount(point.visits);
+  const count = same(point,start) ? 1 : visitCount(point.visits);
   for (let visit = 1; visit <= count; visit++) {
    route.push(count > 1 ? {...point, visit} : point);
-   if (visit < count || (roundTrips && !atHome(point) && !atHome(points[i+1]) && point.lat != null && point.lng != null)) {
+   if (visit < count || (roundTrips && !atHome(point) && !atHome(points[i+1]))) {
     route.push({...start, returning:true, photos:[], note:''});
    }
   }

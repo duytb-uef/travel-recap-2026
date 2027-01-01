@@ -7,16 +7,16 @@
 <title>2026 · Những nơi tôi đã đi</title>
 <meta name="description" content="Một năm, những miền đất và những ký ức đáng giữ lại.">
 <link rel="stylesheet" href="./styles.css">
-<script defer src="./orb.js?v=lanes1"></script>
+<script defer src="./orb.js?v=names1"></script>
 <script defer src="./places.js?v=trips2"></script>
-<script defer src="./route.js?v=trips2"></script>
-<script defer src="./app.js?v=trips2"></script>
+<script defer src="./route.js?v=names1"></script>
+<script defer src="./app.js?v=names1"></script>
 <script defer src="./earth.js"></script>
 <script defer src="./journey.js?v=orbit26"></script>
-<script defer src="./video.js?v=total1"></script>
+<script defer src="./video.js?v=names1"></script>
 <link rel='stylesheet' href='./studio.css?v=rate1'>
 <script defer src="./schedule-parser.js?v=trips2"></script>
-<script defer src="./schedule.js?v=trips2"></script></head>
+<script defer src="./schedule.js?v=names1"></script></head>
 <body>
 <header class="topbar">
   <a class="brand" href="./"><span class="brand-mark">✳</span><span>DUY.<small> travel diary</small></span></a>
@@ -59,12 +59,13 @@
      <div class="row">
       <label>Phân cách<select id="split-style"><option value="normal">Tự động</option><option value="comma">Cả dấu phẩy</option></select></label>
      </div>
+     <label class="check-label"><input type="checkbox" id="names-only"> Chỉ dùng tên, bỏ qua tìm kiếm trên bản đồ</label>
      <p id="bulk-info" role="status"></p>
      <div id="review"></div>
      <button type="button" class="pill" id="make-route" disabled>Tạo hành trình →</button>
      <button type="button" class="outline" id="cancel-route" hidden>Hủy tìm kiếm</button>
      <button type="button" class="outline" id="undo-route" hidden>Hoàn tác lần thêm vừa rồi</button>
-     <small id="bulk-privacy">Bấm tạo để tra từng tên qua Photon và Open-Meteo. Chỉ dán địa điểm, bỏ thông tin riêng tư. Các điểm mới được thêm vào bản nháp hiện có.</small>
+     <small id="bulk-privacy">Web tra tên qua Photon và Open-Meteo, trừ khi chọn chỉ dùng tên. Điểm chưa xác định vẫn hiện trong clip. Chỉ tính km khi biết vị trí cả hai đầu chặng.</small>
     </section>
     <form id="trip-form" hidden>
      <input type="hidden" name="id">
@@ -84,6 +85,7 @@
 
      </details>
      <button class="pill" type="submit" id="add-trip">Thêm vào hành trình ＋</button>
+     <button type="submit" id="save-name" class="outline">Lưu chỉ với tên</button>
      <p id="editor-status" role="status" aria-live="polite"></p>
     </form>
    </section>

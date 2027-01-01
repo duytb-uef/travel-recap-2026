@@ -13,6 +13,9 @@ Dán mỗi điểm một dòng hoặc nhập như **Hà Nội → Đà Nẵng �
 ## Tốc độ video
 Chọn tốc độ từ 1× đến 3× trước hoặc trong khi xem thử. Phim xuất ra dùng tốc độ vừa chọn, mặc định 1,5×. Âm thanh giữ tốc độ gốc và nhỏ dần khi kết thúc.
 
+## Địa điểm chỉ có tên
+Chọn **Chỉ dùng tên** để tạo clip mà không tra cứu địa danh. Theo mặc định, web vẫn tìm vị trí và giữ tên đã nhập nếu chưa có kết quả rõ ràng. Chặng thiếu vị trí sẽ được minh họa trong video và không cộng vào số km.
+
 ## Số lần đi
 Mỗi điểm đến mặc định đi một lần. Nhập số từ 1 đến 999 trong ô **Số lần đi**, hoặc dán **Hà Nội → Đà Nẵng x3 → Huế**. Có thể sửa bằng cách bấm vào tên điểm trên tuyến. Khi tắt tự về, các lượt lặp xuất phát từ điểm liền trước. Mỗi địa điểm chỉ lưu một mục cho các lượt lặp đó.
 

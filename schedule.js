@@ -2,6 +2,7 @@
 (()=>{
  if(!editMode)return;
  const bulk=$('#bulk'),paste=$('#schedule'),split=$('#split-style'),info=$('#bulk-info'),review=$('#review');
+ const namesOnly=$('#names-only');
  const make=$('#make-route'),cancel=$('#cancel-route'),undo=$('#undo-route'),example=$('#example');
  let rows=[],controller=null,ready=!form.inert,undoIds=[],lastInput='',lastRows=[],saving=false;
  const compact=s=>normalize(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
@@ -99,13 +100,13 @@
   parse();
  }
  if(ready)boot();else window.addEventListener('draft-ready',boot,{once:true});
- for(const input of [paste,split])input.addEventListener('input',parse);
+ for(const input of [paste,split,namesOnly])input.addEventListener('input',parse);
  example.onclick=()=>{
   if(paste.value.trim()&&!confirm('Thay phần chữ đang dán bằng lịch trình mẫu?'))return;
   paste.value='Hà Nội → Đà Nẵng → Hội An → Huế';parse();
  };
  function busy(value){
-  for(const item of [paste,split,example,make,undo])item.disabled=value;
+  for(const item of [paste,split,namesOnly,example,make,undo])item.disabled=value;
   review.inert=value;cancel.hidden=!value||saving;cancel.disabled=false;
  }
  cancel.onclick=()=>{controller?.abort();cancel.disabled=true;};
@@ -122,6 +123,8 @@
     row.problem='Dùng tên địa điểm hoặc liên kết có ghim đầy đủ.';
    }else if(/https?:|@|\d{8,}/i.test(row.q)){
     row.hits=[];row.problem='Hãy giữ lại tên địa điểm và bỏ thông tin khác.';
+   }else if(namesOnly.checked||/^(nhà|nhà tôi|chỗ làm|công ty|trường|home|work)$/iu.test(row.q)){
+    row.hits=[];
    }else{
     if(!memo.has(row.q)){
      if(next>Date.now())await new Promise(res=>setTimeout(res,next-Date.now()));
@@ -134,12 +137,17 @@
       const response=await PlaceSearch.find(row.q,'auto',task.signal);
       if(signal.aborted)return;
       memo.set(row.q,response);
-     }finally{clearTimeout(timer);signal.removeEventListener('abort',stop);}
+     }catch{if(signal.aborted)return;memo.set(row.q,{hits:[]});}
+     finally{clearTimeout(timer);signal.removeEventListener('abort',stop);}
     }
-    const found=memo.get(row.q);row.hits=found.hits;
-    if(found.partial&&!row.hits.length)row.problem='Chưa tải được kết quả. Bấm tạo lại để thử.';
+    const found=memo.get(row.q);row.hits=[...found.hits];
+
    }
    row.index=suggested(row.q,row.hits);
+   if(row.index<0&&!/https?:|@|\d{8,}/i.test(row.q)){
+    row.hits.unshift({name:row.q,province:'Chỉ tên',lat:null,lng:null,address:'Chỉ dùng tên'});
+    row.index=0;
+   }
   }
  }
  make.onclick=async()=>{
@@ -155,14 +163,15 @@
    }
    const added=rows.map((row,i)=>{
     const p=row.hits[row.index];
-    return cleanTrip({place:p.name,province:p.province||p.name,lat:p.lat,lng:p.lng,visits:i||trips.length?row.visits:1});
+    return cleanTrip({place:/^https?:/i.test(row.q)?p.name:row.q,province:p.province||p.name,lat:p.lat,lng:p.lng,visits:i||trips.length?row.visits:1});
    });
    saving=true;cancel.hidden=true;
    trips=trips.concat(added);undoIds=added.map(t=>t.id);lastInput=paste.value;lastRows=rows;
    $('#search').value=$('#category-filter').value='';
    render();
    const saved=await saveDraft();
-   show('Đã thêm '+added.length+' điểm. '+(saved?'Bấm Xem thử để xem phim.':'Chưa lưu được trên máy. Hãy xuất JSON.'));
+   const unpinned=added.filter(t=>!hasCoord(t)).length;
+   show('Đã thêm '+added.length+' điểm. '+(unpinned?unpinned+' điểm chỉ có tên. ':'')+(saved?'Bấm Xem thử để xem phim.':'Chưa lưu được trên máy. Hãy xuất JSON.'));
    undo.hidden=false;review.replaceChildren();paste.value='';rows=[];
    make.textContent='Tạo hành trình →';
    $('#route-list').scrollIntoView({behavior:'smooth',block:'nearest'});
