@@ -345,7 +345,7 @@
   render();previewRaf=requestAnimationFrame(tick);
  }
  async function run(record,sample=false){
-  if(mode.busy)return;const rows=sample||(!record&&!data.length)?demo:entries();if(!rows.length){status.textContent='Chưa có địa điểm. Thêm địa điểm rồi thử lại.';return;}
+  if(mode.busy)return;const rows=Array.isArray(sample)?sample:(sample||(!record&&!data.length)?demo:entries());if(!rows.length){status.textContent='Chưa có địa điểm. Thêm địa điểm rồi thử lại.';return;}
   const mime=record?chooseMime():null;if(record&&mime===null){status.textContent='Trình duyệt này chưa hỗ trợ quay Canvas. Hãy thử Safari hoặc Chrome phiên bản mới trên máy tính.';return;}
   let stream=null,rec=null,chunks=[],recDone=null;
   byId('render-film').hidden=true;stopPreview();const dialog=byId('screen');
@@ -354,7 +354,7 @@
   const res=Number(byId('video-res').value)||720;
   canvas.width=res;canvas.height=Math.round(res*16/9);
   const duration=Number(byId('video-speed').value)||2.6;
-  const opt={title:byId('video-title').value||'2026 đi đâu rồi?',subtitle:byId('video-subtitle').value};
+  const opt=Array.isArray(sample)?{title:rows[0].place+' ↔ '+rows[1].place,subtitle:rows[0].province+' ↔ '+rows[1].province}:{title:byId('video-title').value||'2026 đi đâu rồi?',subtitle:byId('video-subtitle').value};
   const total=3.7+rows.length*duration+4.2;
   mode.cancel=false;lock(true);clearResult();progress.value=0;status.textContent='Đang chuẩn bị bản đồ và ảnh…';
   try{
@@ -371,7 +371,7 @@
     status.textContent=(rows[0].sample?'Phim mẫu · ':'')+rows.length+' lượt dừng · '+amount(opt.scene.total)+'  '+opt.scene.warning;
     const renderFilm=byId('render-film');
     renderFilm.hidden=false;renderFilm.textContent=rows[0].sample?'Xuất phim mẫu ↓':'Xuất video ↓';
-    renderFilm.onclick=()=>run(true,!!rows[0].sample);
+    renderFilm.onclick=()=>run(true,sample||!!rows[0].sample);
     playback(time=>frameAt(rows,images,f,time,duration,opt),total);
     return;
    }
@@ -412,6 +412,29 @@
   document.querySelector('.video-buttons').append(cancel);
   byId('video-section').append(progress,status,download);
  };
+ // A shared example stays in the URL fragment, separate from saved trips.
+ function showLinkedDemo(){
+  const panel=byId('linked-demo'),play=byId('preview-link');
+  panel.hidden=true;play.onclick=null;
+  if(!location.hash.startsWith('#demo=')||location.hash.length>1200)return;
+  const stops=new URLSearchParams(location.hash.slice(1)).getAll('demo');
+  if(stops.length!==2)return;
+  const points=[];
+  for(const value of stops){
+   const parts=value.split(',').map(s=>s.trim());
+   if(parts.length!==4||parts.some(s=>!s||s.length>55))return;
+   const [a,b,place,province]=parts,lat=Number(a),lng=Number(b);
+   if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return;
+   points.push({place,province,lat,lng,photos:[],sample:true});
+  }
+  const rows=buildRoute(points,true);
+  if(rows.length!==3)return;
+  byId('demo-route').textContent=rows.map(p=>p.place+' · '+p.province).join(' → ');
+  play.onclick=()=>run(false,rows);
+  panel.hidden=false;
+ }
+ showLinkedDemo();
+ window.addEventListener('hashchange',showLinkedDemo);
  byId('play-sample').onclick=()=>run(false,true);
  preview.onclick=()=>run(false);exp.onclick=()=>run(true);cancel.onclick=()=>{mode.cancel=true;mode.controller?.abort();cancel.disabled=true;status.textContent='Đang dừng…';};
  for(const input of settings)input.addEventListener('input',()=>{if(!mode.busy){clearResult();drawCover();}});
