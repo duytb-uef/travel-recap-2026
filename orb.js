@@ -129,6 +129,8 @@
   controls.innerHTML='<button title="Phóng to" aria-label="Phóng to">+</button><button title="Thu nhỏ" aria-label="Thu nhỏ">−</button><button title="Toàn cầu" aria-label="Toàn cầu">◎</button>';
   const credit=document.createElement('a');credit.className='orb-credit';credit.target='_blank';credit.rel='noopener';
   host.append(controls,credit);
+  const coordinates=document.getElementById('coordinates');
+  const bearing=(value,positive,negative)=>Math.abs(value).toFixed(2)+'° '+(value<0?negative:positive);
   let cam=look([14,106],0),base,points=[],line=[],selected=-1,drag,token=0,waiting;
   let cx,cy,r;
   function xy(p){
@@ -137,8 +139,17 @@
   function paint(){
    const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
    const s=Math.min(2,devicePixelRatio||1);cvs.width=w*s;cvs.height=h*s;ctx.scale(s,s);
-   cx=w/2;cy=h/2;r=Math.min(w*.435,(h-(65))*.48);
-   sky(ctx,w,h);globe(ctx,base,cx,cy,r);
+   cx=w/2;cy=h/2;r=Math.min(w*.397,(h-82)*.45);
+   host.style.setProperty('--orbit-size',2.21*r+'px');
+   const [lat,lon]=cam.center;
+   if(coordinates)coordinates.textContent=bearing(lat,'N','S')+'  /  '+bearing(lon,'E','W');
+   sky(ctx,w,h);
+   const aura=ctx.createRadialGradient(cx,cy,r*.88,cx,cy,r*1.7);
+   aura.addColorStop(0,'#2996b769');aura.addColorStop(.4,'#0b304d77');aura.addColorStop(1,'#020918b0');
+   ctx.fillStyle=aura;ctx.fillRect(0,0,w,h);
+   globe(ctx,base,cx,cy,r);
+   ctx.beginPath();ctx.arc(cx,cy,r*1.07,0,tau);
+   ctx.strokeStyle='#a7e9ff55';ctx.setLineDash([1,6]);ctx.stroke();ctx.setLineDash([]);
    ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,tau);ctx.clip();
    ctx.lineJoin='round';ctx.lineCap='round';
    for(const {path,lane} of line){
@@ -173,7 +184,8 @@
    waiting=(async()=>{
     const view=cam;
     await ready;if(id!==token)return;
-    base=sphere(view,560);paint();
+    const diameter=Math.min(host.clientWidth*.8,host.clientHeight*.9);
+    base=sphere(view,clamp(Math.round(diameter*(devicePixelRatio||1)),560,960));paint();
    })();
   }
   const zoom=step=>set(cam.center,cam.level+step);

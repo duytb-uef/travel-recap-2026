@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#183e38">
+<meta name="theme-color" content="#06131f">
 <title>2026 · Những nơi tôi đã đi</title>
 <meta name="description" content="Một năm, những miền đất và những ký ức đáng giữ lại.">
 <link rel="stylesheet" href="./styles.css">
-<script defer src="./orb.js?v=mapfix1"></script>
+<script defer src="./orb.js?v=orbit1"></script>
 <script defer src="./places.js?v=mapfix1"></script>
 <script defer src="./route.js?v=names1"></script>
 <script defer src="./app.js?v=mapfix1"></script>
 <script defer src="./earth.js"></script>
 <script defer src="./journey.js?v=quality1"></script>
 <script defer src="./video.js?v=autoloop1"></script>
-<link rel='stylesheet' href='./studio.css?v=credit7'>
+<link rel='stylesheet' href='./studio.css?v=orbit1'>
 <script defer src="./schedule-parser.js?v=trips2"></script>
 <script defer src="./schedule.js?v=mapfix1"></script></head>
 <body>
@@ -25,28 +25,27 @@
 </header>
 <main>
 <section id="studio">
- <div class="eyebrow"><span class="dot"></span> DUY STUDIO &nbsp; / &nbsp; 2026</div>
- <h1>Địa cầu <em>của tôi.</em></h1>
+ <div class="mast">
+  <div>
+   <div class="eyebrow"><span class="dot"></span> Nhật ký hành trình &nbsp; / &nbsp; 2026</div>
+   <h1>Địa cầu <em>của tôi.</em></h1>
+  </div>
+  <svg class="flight" viewBox="0 0 480 105" aria-hidden="true" fill="none">
+   <circle cx="13" cy="74" r="4" fill="currentColor"/><circle cx="13" cy="74" r="11" stroke="currentColor" opacity=".45"/>
+   <path d="M25 74 C115 73 175 -8 211 41 C241 89 160 103 178 53 C199 -3 281 91 429 30" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 6"/>
+   <path fill="currentColor" transform="translate(449 22) rotate(-23)" d="M20 0Q19 -3 13 -3L5 -3 -7 -17 -11 -17 -5 -3 -15 -2 -19 -7 -21 -7 -19 0 -21 7 -19 7 -15 2 -5 3 -11 17 -7 17 5 3 13 3Q19 3 20 0"/>
+  </svg>
+ </div>
  <div class="workbench">
   <div class="planner">
-   <details id="audio-settings">
-    <summary>Âm thanh cho video</summary>
-    <label>Chọn video hoặc tệp âm thanh<input type="file" id="sound-file" accept="video/*,audio/*,.m4a"></label>
-    <p id="sound-info" role="status">Nhạc tự lặp nếu hết bài và nhỏ dần khi phim kết thúc.</p>
-    <button type="button" class="outline" id="sound-clear" hidden>Bỏ âm thanh</button>
-   </details>
-   <div class="speed-panel">
-    <label for="film-speed">Tốc độ video</label>
-    <select id="film-speed"><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5" selected>1,5×</option><option value="2">2×</option><option value="3">3×</option></select>
-   </div>
    <section hidden id="linked-demo">
     <strong>Mẫu khứ hồi</strong>
     <p id="demo-route"></p>
     <button class="pill" type="button" id="preview-link">Xem mẫu trên địa cầu ▶</button>
     <p><small>Mẫu không lưu vào nhật ký. Khi xem, tọa độ được gửi tới dịch vụ chỉ đường và ảnh vệ tinh.</small></p>
    </section>
-   <label class="check-label return-mode"><input type="checkbox" id="round-trip" checked> <span>Quay lại điểm xuất phát sau mỗi điểm đến</span></label>
    <section id="editor" hidden>
+    <h2>Tạo hành trình</h2>
     <div id="entry-mode" role="group" aria-label="Cách nhập hành trình">
      <button type="button" id="bulk-tab" aria-pressed="true">Dán địa điểm</button>
      <button type="button" id="single-tab" aria-pressed="false">Từng địa điểm</button>
@@ -88,9 +87,21 @@
      <p id="editor-status" role="status" aria-live="polite"></p>
     </form>
    </section>
+   <label class="check-label return-mode"><input type="checkbox" id="round-trip" checked> <span>Quay lại điểm xuất phát sau mỗi điểm đến</span></label>
    <strong>Thứ tự hành trình</strong>
    <div id="retry-places"></div>
    <div id="route-list"></div>
+   <h2 class="film-heading">Dựng phim</h2>
+   <details id="audio-settings">
+    <summary>Âm thanh cho video</summary>
+    <label>Chọn video hoặc tệp âm thanh<input type="file" id="sound-file" accept="video/*,audio/*,.m4a"></label>
+    <p id="sound-info" role="status">Nhạc tự lặp nếu hết bài và nhỏ dần khi phim kết thúc.</p>
+    <button type="button" class="outline" id="sound-clear" hidden>Bỏ âm thanh</button>
+   </details>
+   <div class="speed-panel">
+    <label for="film-speed">Tốc độ video</label>
+    <select id="film-speed"><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5" selected>1,5×</option><option value="2">2×</option><option value="3">3×</option></select>
+   </div>
    <div id="video-section" class="video-controls">
     <label class="check-label"><input type="checkbox" id="sat-detail" checked> Phóng gần ảnh vệ tinh</label>
     <label class="check-label"><input type="checkbox" id="road-detail"> Bám đường ô tô cho chặng đến 85 km</label>
@@ -113,6 +124,7 @@
   </div>
   <section id="map-section">
    <div id="map" aria-label="Địa cầu hành trình"></div>
+   <div id="coordinates" aria-hidden="true"></div>
    <p id="map-help" aria-live="polite">Kéo để xoay · Cuộn để phóng gần · ◎ Toàn cầu</p>
   </section>
  </div>
@@ -133,7 +145,7 @@
     <div class="section-heading"><div><p class="eyebrow">02 / TRAVEL LOG</p><h2>Cuốn nhật ký của tôi.</h2></div><p class="section-note">Nhìn lại từng điểm dừng.</p></div>
     <div class="filters"><input id="search" type="search" placeholder="Lọc địa điểm đã lưu…" aria-label="Lọc địa điểm đã lưu"><select id="category-filter" aria-label="Lọc theo chủ đề"><option value="">Tất cả chủ đề</option></select></div>
     <div id="trip-list"></div>
-    <div id="empty" class="empty"><span class="empty-mark">✳</span><h3>Chuyến đi đầu tiên đang chờ được kể.</h3><p>Nhật ký năm 2026 chưa có nội dung. Hãy bắt đầu bằng một địa điểm đáng nhớ.</p><a class="outline" href="#editor">Thêm địa điểm</a></div>
+    <div id="empty" class="empty"><h3>Chuyến đi đầu tiên đang chờ được kể.</h3><p>Nhật ký năm 2026 chưa có nội dung. Hãy bắt đầu bằng một địa điểm đáng nhớ.</p><a class="outline" href="#editor">Thêm địa điểm</a></div>
   </section>
 </main>
 <footer>
