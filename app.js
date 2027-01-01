@@ -7,8 +7,15 @@ const categories = ['Khám phá','Ăn uống','Công việc','Kỷ niệm','Khá
 const text = (tag, value, cls) => {const el = document.createElement(tag); if(cls) el.className=cls; el.textContent=value; return el;};
 const uid = () => globalThis.crypto?.randomUUID?.() || 'trip-'+Date.now()+'-'+Math.random().toString(16).slice(2);
 let trips=[], photos=[], map, pendingPin, dbPromise;
-window.getTravelEntries=()=>trips.map(t=>({...t,photos:[...t.photos]}));
-let places=[];
+window.getTravelEntries=()=>route.map(t=>({...t,photos:[...t.photos]}));
+let places=[],route=[];
+const roundTrip=$('#round-trip');
+const routeKey='round-trip:'+location.pathname+(editMode?'':'public');
+try{roundTrip.checked=localStorage.getItem(routeKey)!=='off';}catch{}
+roundTrip.onchange=()=>{
+ try{localStorage.setItem(routeKey,roundTrip.checked?'on':'off');}catch{}
+ render();
+};
 let publishedReadFailed = false;
 const status = message => { $('#editor-status').textContent = message; };
 const normalize = value => value.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim();
@@ -53,8 +60,8 @@ function initMap(){
  if(editMode)$('#map-help').textContent='Chọn kết quả để ghim · Kéo để xoay · ◎ Toàn cầu';
 }
 function showPins(){
- const pts=places.map((t,i)=>({p:[t.lat,t.lng],label:String(i+1)}));
- const path=pts.map(p=>p.p);
+ const pts=places.map(t=>({p:[t.lat,t.lng],label:String(route.indexOf(t)+1)}));
+ const path=route.filter(hasCoord).map(t=>[t.lat,t.lng]);
  if(pendingPin){pts.push({p:pendingPin,label:'+'});path.push(pendingPin);}
  map.update(pts,path,pendingPin?pts.length-1:-1);
 }
@@ -84,30 +91,33 @@ function createCard(t){
  return card;
 }
 function renderMap(filtered){
- places=filtered.filter(hasCoord);showPins();
+ places=filtered.filter(t=>hasCoord(t)&&!t.returning);showPins();
  if(places.length)map.fit(places.map(t=>[t.lat,t.lng]));else map.set([14,106],0);
  const list=$('#route-list');list.replaceChildren();
  if(!trips.length)list.textContent='Thêm hai địa điểm để nối đường bay.';
- for(const [i,t] of trips.entries()){
-  const b=button((i+1)+'. '+t.place+(hasCoord(t)?'':' · thiếu tọa độ'),()=>{
-   if(editMode)editTrip(t);if(hasCoord(t))map.set([t.lat,t.lng],1);
+ for(const [i,t] of route.entries()){
+  const b=button((i+1)+'. '+(t.returning?'↩ Về ':'')+t.place+(hasCoord(t)?'':' · thiếu tọa độ'),()=>{
+   if(editMode)editTrip(t.returning?trips[0]:t);if(hasCoord(t))map.set([t.lat,t.lng],1);
   });
+  if(t.returning)b.className='return-stop';
   list.append(b);
  }
  if(!fields.id.value)$('#step-title').textContent=trips.length?'Điểm đến tiếp theo':'Điểm xuất phát';
 }
 function render(){
+ route=buildRoute(trips,roundTrip.checked);
+ $('#return-label').textContent='Về '+(trips[0]?.place||'điểm xuất phát')+' sau mỗi điểm đến';
  $('#count-trips').textContent=trips.length;
  $('#count-provinces').textContent=new Set(trips.map(t=>normalize(t.province))).size;
- $('#count-legs').textContent=Math.max(0,trips.filter(hasCoord).length-1);
+ $('#count-legs').textContent=Math.max(0,route.filter(hasCoord).length-1);
  $('#count-photos').textContent=trips.reduce((n,t)=>n+t.photos.length,0);
  const filtered=getFiltered();const list=$('#trip-list');list.replaceChildren();
  const empty=$('#empty');empty.hidden=filtered.length>0;
  if(!filtered.length){empty.querySelector('h3').textContent=trips.length?'Không tìm thấy địa điểm.':publishedReadFailed&&!editMode?'Chưa tải được dữ liệu.':'Chuyến đi đầu tiên đang chờ được kể.';empty.querySelector('p').textContent=trips.length?'Thử từ khóa hoặc bộ lọc khác.':publishedReadFailed&&!editMode?'Hãy tải lại trang khi có mạng.':'Nhật ký năm 2026 chưa có nội dung. Hãy bắt đầu bằng một địa điểm đáng nhớ.';}
  const cards=document.createElement('div');cards.className='cards';list.append(cards);
  for(const t of filtered)cards.append(createCard(t));
- renderMap(trips);
- window.dispatchEvent(new CustomEvent("travel:changed",{detail:trips}));
+ renderMap(route);
+ window.dispatchEvent(new CustomEvent("travel:changed",{detail:route}));
 }
 function previewPhotos(){const el=$('#photo-preview');el.replaceChildren();for(const [i,src] of photos.entries()){const fig=document.createElement('figure');const img=document.createElement('img');img.src=src;img.alt='Ảnh '+(i+1);const remove=text('button','×');remove.type='button';remove.setAttribute('aria-label','Bỏ ảnh '+(i+1));remove.onclick=()=>{photos.splice(i,1);previewPhotos();};fig.append(img,remove);el.append(fig);}}
 let lookup,selectedName;

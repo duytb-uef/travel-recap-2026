@@ -294,7 +294,7 @@
    }
    const left=images[index]?250:44;
    txt(String(index+1).padStart(2,'0')+'  /  '+rows.length,left,1060,23,'#fff',700);
-   txt(row.place,left,1124,43,'#fff',700,false,675-left);
+   txt((row.returning?'Về ':'')+row.place,left,1124,43,'#fff',700,false,675-left);
    txt(moving?(current.road?'Tuyến ô tô  ·  OSRM':'Đường chim bay'):row.province,left,1168,22,'#d6e5ec',600,false,675-left);
   }
   if(final){
@@ -302,7 +302,7 @@
    ctx.fillStyle='#01102142';ctx.fillRect(0,0,720,1280);
    centerText('TỔNG HÀNH TRÌNH',96,26,'#d9f8ff');
    if(byId('flight-km').checked)centerText(amount(info.total*count),184,73,'#fff');
-   centerText(rows.length+' địa điểm   ·   '+stops.filter(s=>s.km>.001).length+' chặng',1070,42,'#ffdc6b');
+   centerText(rows.length+' lượt dừng   ·   '+stops.filter(s=>s.km>.001).length+' chặng',1070,42,'#ffdc6b');
    centerText(opt.subtitle,1140,27);
   }
   if(rows[0].sample)txt('MẪU',30,45,18,'#ffe289',700);
@@ -368,7 +368,7 @@
    if(mode.cancel)return;
    frameAt(rows,images,f,0,duration,opt);
    if(!record){
-    status.textContent=(rows[0].sample?'Phim mẫu · ':'')+rows.length+' địa điểm · '+amount(opt.scene.total)+'  '+opt.scene.warning;
+    status.textContent=(rows[0].sample?'Phim mẫu · ':'')+rows.length+' lượt dừng · '+amount(opt.scene.total)+'  '+opt.scene.warning;
     const renderFilm=byId('render-film');
     renderFilm.hidden=false;renderFilm.textContent=rows[0].sample?'Xuất phim mẫu ↓':'Xuất video ↓';
     renderFilm.onclick=()=>run(true,!!rows[0].sample);
@@ -407,7 +407,7 @@
  byId('close-screen').onclick=()=>screenDialog.close();
  screenDialog.onclose=()=>{
   stopPreview();if(mode.busy)cancel.click();
-  if(!objectURL&&!mode.busy)status.textContent=data.length?'Sẵn sàng tạo video từ '+data.length+' địa điểm.':'Thêm điểm để tạo video của bạn.';
+  if(!objectURL&&!mode.busy)status.textContent=data.length?'Sẵn sàng tạo video từ '+data.length+' lượt dừng.':'Thêm điểm để tạo video của bạn.';
   result.pause();
   document.querySelector('.video-buttons').append(cancel);
   byId('video-section').append(progress,status,download);
@@ -415,6 +415,6 @@
  byId('play-sample').onclick=()=>run(false,true);
  preview.onclick=()=>run(false);exp.onclick=()=>run(true);cancel.onclick=()=>{mode.cancel=true;mode.controller?.abort();cancel.disabled=true;status.textContent='Đang dừng…';};
  for(const input of settings)input.addEventListener('input',()=>{if(!mode.busy){clearResult();drawCover();}});
- window.addEventListener('travel:changed',e=>{data=Array.isArray(e.detail)?e.detail:[];if(!mode.busy){clearResult();drawCover();progress.value=0;byId('play-sample').hidden=!data.length;preview.textContent=data.length?'Xem thử ▶':'Xem thử mẫu ▶';exp.disabled=!data.length;status.textContent=!data.length?'Xem thử hành trình mẫu hoặc thêm địa điểm để tạo video riêng.':new Set(data.filter(validCoord).map(p=>[p.lat,p.lng].join(','))).size<2?'Cần hai vị trí khác nhau trên bản đồ để vẽ đường đi.':'Sẵn sàng tạo clip từ '+data.length+' địa điểm.';}});
+ window.addEventListener('travel:changed',e=>{data=Array.isArray(e.detail)?e.detail:[];if(!mode.busy){clearResult();drawCover();progress.value=0;byId('play-sample').hidden=!data.length;preview.textContent=data.length?'Xem thử ▶':'Xem thử mẫu ▶';exp.disabled=!data.length;status.textContent=!data.length?'Xem thử hành trình mẫu hoặc thêm địa điểm để tạo video riêng.':new Set(data.filter(validCoord).map(p=>[p.lat,p.lng].join(','))).size<2?'Cần hai vị trí khác nhau trên bản đồ để vẽ đường đi.':'Sẵn sàng tạo clip từ '+data.length+' lượt dừng.';}});
  data=window.getTravelEntries?.()||[];drawCover();fontReady.then(()=>{if(!mode.busy)drawCover();});
 })();

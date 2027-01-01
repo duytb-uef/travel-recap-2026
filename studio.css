@@ -86,3 +86,7 @@
 #make-route,#undo-route,#cancel-route{width:100%;justify-content:center;padding:11px;margin:7px 0 2px}
 #undo-route,#cancel-route{font-size:13px}
 @media(max-width:800px){#studio #schedule{font-size:16px}}
+
+#studio .return-mode{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:650;margin-bottom:14px;overflow-wrap:anywhere}
+.return-mode input{accent-color:#154a41;width:18px;height:18px;flex:none}
+#route-list .return-stop{color:#256055;background:#eef6f1;padding:5px 11px;border:none}
