@@ -132,11 +132,18 @@
  function smooth(t){return ease(clamp(t,0,1));}
  const blend=(a,b,t)=>a+(b-a)*t;
  const zoomTo=(a,b,t)=>Math.exp(blend(Math.log(a),Math.log(b),t));
- const amount=km=>km<1?Math.round(km*1000)+' m':km.toLocaleString('vi-VN',{maximumFractionDigits:km<100?1:0})+' km';
+ const kmFormat=new Intl.NumberFormat('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1});
+ const shortFormat=new Intl.NumberFormat('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:3});
+ const amount=km=>(km>0&&km<1?shortFormat:kmFormat).format(km)+' km';
+ function distanceAt(stop,progress){
+  if(!stop)return 0;
+  return stop.before+stop.km*clamp(progress,0,1);
+ }
  const sphereRadius=324;
  function plan(stops,assets){
   let total=0;
   for(const s of stops){
+   s.before=total;
    total+=s.km;
    if(!s.prev)continue;
    if(!s.trail){
@@ -148,11 +155,16 @@
   }
   const avg=[0,1,2].map(k=>stops.reduce((v,s)=>v+s.v[k],0));
   const center=Math.hypot(...avg)>.01?avg.map(x=>x/Math.hypot(...avg)):stops[0]?.v||unit(106,15);
-  const spread=Math.max(.0005,...stops.map(s=>Math.acos(clamp(dot(center,s.v),-1,1))));
+  let spread=.0005;
+  for(const s of stops)for(const v of s.trail||[s.v]){
+   spread=Math.max(spread,Math.acos(clamp(dot(center,v),-1,1)));
+  }
   const radius=clamp(263/spread,325,assets.patches.length?950000:12000);
   const jump=stops[1]?.radius||1100;
   const initial=assets.patches.length?Math.max(jump,Math.min(155000,stops.length>1?jump*3:85000)):jump;
-  return {center,radius,total,initial,...assets};
+  const legs=stops.filter(s=>s.km>.001).length;
+  const returns=stops.filter(s=>s.km>.001&&s.p.lat===stops[0].p.lat&&s.p.lng===stops[0].p.lng).length;
+  return {center,radius,total,initial,legs,returns,...assets};
  }
  function centerText(str,y,px,color='#fff',max=640){
   ctx.save();font(px,700);ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
@@ -178,6 +190,37 @@
    ctx.fillStyle='white';ctx.fill(new Path2D('M42 0 Q42 -6 30 -6 L10 -7 -11 -37 -18 -37 -9 -6 -30 -4 -39 -15 -43 -15 -39 0 -43 15 -39 15 -30 4 -9 6 -18 37 -11 37 10 7 30 6 Q42 6 42 0'));
    ctx.fillStyle=color;ctx.fillRect(-30,-3,20,6);
   }
+  ctx.restore();
+ }
+ function finishScene(info,subtitle,seconds,showKm){
+  const reveal=smooth(seconds/.85),rise=smooth((seconds-.55)/.85);
+  ctx.save();
+  ctx.fillStyle='rgba(1,16,33,'+(.26*reveal)+')';ctx.fillRect(0,0,720,1280);
+  // Keep the final reading visible while the route pulls back.
+  if(showKm){
+   const pulse=Math.sin(Math.PI*smooth(seconds/1.25));
+   ctx.shadowColor='#ffbe49aa';ctx.shadowBlur=24*pulse;
+   centerText(amount(info.total),174+5*reveal,49+32*reveal+9*pulse,'#ffdc6b');
+   ctx.shadowBlur=0;
+  }
+  ctx.globalAlpha=reveal;
+  centerText(showKm?'TỔNG QUÃNG ĐƯỜNG':'TỔNG HÀNH TRÌNH',96,27,'#fff');
+  const reach=210*smooth((seconds-.25)/.85);
+  ctx.fillStyle='#ffdc6b';ctx.fillRect(360-reach,249,reach*2,3);
+  const burst=clamp((seconds-.42)/1.8,0,1);
+  ctx.globalAlpha=Math.sin(Math.PI*burst);
+  for(let i=0;i<36;i++){
+   const angle=i*2.4,r=65+(125+(i%7)*26)*(1-(1-burst)**3);
+   const x=360+Math.cos(angle)*r,y=176+Math.sin(angle)*r*.48;
+   if(Math.abs(y-176)>49)disk(x,y,1.5+i%3,i%3?'#ffe08b':'#fff');
+  }
+  ctx.globalAlpha=rise;
+  const summary=info.returns&&info.legs===2*info.returns
+   ?info.returns+' chuyến khứ hồi  ·  '+info.legs+' chặng'
+   :info.legs+' chặng';
+  centerText(summary,1064+32*(1-rise),38,'#ffdc6b');
+  ctx.globalAlpha=smooth((seconds-1)/.8);
+  centerText(subtitle,1132,27);
   ctx.restore();
  }
  function frameAt(rows,images,stops,elapsed,duration,opt){
@@ -263,16 +306,19 @@
     disk(x,y,9,'white');disk(x,y,6,s.color);
     if(s===current||s===first){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,15+5*Math.sin(elapsed*5),0,tau);ctx.stroke();}
    }
-   const labels=[];
+   const labels=[],labeled=new Set();
    for(const s of new Set([last,last?.prev,first,...(final?seen:[])])){
     if(!s||labels.length>=5)continue;
+    const key=s.p.lat+','+s.p.lng;
+    if(labeled.has(key))continue;
     const [x,y,z]=pos(s.v);
     if(z<=0||x<0||x>720||y<210||y>1020)continue;
     const nearby=seen.some(o=>o!==s&&Math.hypot(pos(o.v)[0]-x,pos(o.v)[1]-y)<26);
-    if(nearby&&s!==first&&s!==last)continue;
+    if(nearby&&s!==first&&s!==last&&!final)continue;
     const above=s===last||seen.some(o=>o!==s&&pos(o.v)[1]>y+12&&Math.abs(pos(o.v)[0]-x)<220);
     const py=(above?[y-90,y-145,y+37]:[y+37,y+90,y-95]).find(v=>v>=210&&v<970&&!labels.some(([lx,ly])=>Math.abs(lx-x)<260&&Math.abs(ly-v)<63));
     if(py===undefined)continue;
+    labeled.add(key);
     tag(nearby?s.p.province:s.p.place,x,py,s===last);labels.push([x,py]);
    }
    if(moving&&t<1&&!final&&(!climbs||local>.23)){
@@ -285,7 +331,7 @@
   if(elapsed>=intro&&!final){
    const row=rows[index];
    centerText(moving?current.prev.p.place+'  →  '+row.place:row.place,110,36);
-   if(moving&&byId('flight-km').checked)centerText('+ '+amount(current.km*t),174,49,'#ffdc6b');
+   if(byId('flight-km').checked)centerText(amount(distanceAt(last,moving?t:1)),174,49,'#ffdc6b');
    if(images[index]){
     ctx.save();ctx.globalAlpha=smooth(local/.2);coverImage(images[index],46,978,180,180);ctx.restore();
    }
@@ -295,12 +341,7 @@
    txt(moving?(current.road?'Tuyến ô tô  ·  OSRM':'Đường chim bay'):row.province,left,1168,22,'#d6e5ec',600,false,675-left);
   }
   if(final){
-   const count=1-Math.pow(1-clamp((elapsed-end)/2.6,0,1),3);
-   ctx.fillStyle='#01102142';ctx.fillRect(0,0,720,1280);
-   centerText('TỔNG HÀNH TRÌNH',96,26,'#d9f8ff');
-   if(byId('flight-km').checked)centerText(amount(info.total*count),184,73,'#fff');
-   centerText(rows.length+' lượt dừng   ·   '+stops.filter(s=>s.km>.001).length+' chặng',1070,42,'#ffdc6b');
-   centerText(opt.subtitle,1140,27);
+   finishScene(info,opt.subtitle,elapsed-end,byId('flight-km').checked);
   }
   if(rows[0].sample)txt('MẪU',30,45,18,'#ffe289',700);
   centerText(info.patches.length?'NASA  ·  EOxCloudless / EOX  ·  Copernicus 2016  ·  CC BY 4.0':'NASA Blue Marble / Natural Earth',1211,15,'#e3edf4');
