@@ -20,9 +20,17 @@ window.prepareJourney=async function(stops,roads,detail,signal,report){
  async function routing(){
   if(!roads)return;
   let sent=0;
-  for(const group of groups){
-   if(group.length<2||signal.aborted)continue;
-   if(group.length>50||sent>=5){warnings.add('Một số chặng dùng đường chim bay.');continue;}
+  const legs=new Map();
+  const key=s=>[s.prev.p.lng,s.prev.p.lat,s.p.lng,s.p.lat].join(',');
+  // Share road geometry, never the per-visit progress or distance counter.
+  for(const chain of groups)for(let start=0;start<chain.length-1;start+=48){
+   const group=chain.slice(start,start+49);
+   const repeat=group.slice(1).every(s=>legs.has(key(s)));
+   if(repeat){
+    for(const s of group.slice(1))Object.assign(s,legs.get(key(s)));
+    continue;
+   }
+   if(signal.aborted||sent>=5){warnings.add('Một số chặng dùng đường chim bay.');continue;}
    const points=group.map(s=>[s.p.lng,s.p.lat].join(',')).join(';');
    const url='https://routing.openstreetmap.de/routed-car/route/v1/driving/'+points+'?steps=true&overview=false&geometries=geojson';
    try{
@@ -51,6 +59,7 @@ window.prepareJourney=async function(stops,roads,detail,signal,report){
       const mix=(t-s.steps[l])/(s.steps[h]-s.steps[l]);
       return trail[l].map((v,k)=>v+(trail[h][k]-v)*mix);
      };
+     legs.set(key(s),{road:true,km:s.km,trail,steps:s.steps,path:s.path});
     });
    }catch{warnings.add('Không tìm được đường ô tô, dùng đường chim bay.');}
   }

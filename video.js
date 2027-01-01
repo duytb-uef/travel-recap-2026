@@ -377,21 +377,37 @@
  }
  function lock(busy){mode.busy=busy;preview.disabled=busy;exp.disabled=busy||!data.length;settings.forEach(x=>x.disabled=busy);cancel.hidden=!busy;cancel.disabled=false;}
  const soundFile=byId('sound-file'),soundInfo=byId('sound-info'),removeSound=byId('sound-clear');
- let audioContext,audioBuffer,audioFile,sourceNode;
+ let audioContext,audioBuffer,audioFile,sourceNode,volume;
  function stopSound(){
   if(sourceNode){sourceNode.stop();sourceNode.disconnect();sourceNode=null;}
+  volume=null;
+ }
+ // The animation owns the clock, including the last return and the outro.
+ // A stalled frame must not jump over an entire stop on slower devices.
+ function advance(time,delta,total,multiplier){
+  return Math.min(total,time+clamp(delta,0,.24/multiplier));
+ }
+ function followSound(remaining){
+  if(!volume)return;
+  const now=audioContext.currentTime;
+  volume.cancelScheduledValues(now);
+  volume.setValueAtTime(clamp(remaining/.55,0,1),now);
+  if(remaining<=.55)volume.linearRampToValueAtTime(0,now+Math.max(0,remaining));
+ }
+ function soundNote(total){
+  if(!audioBuffer)return '';
+  return audioBuffer.duration<total?' · Nhạc tự lặp đến hết phim':' · Có âm thanh';
  }
  function startSound(at,total,destination){
   stopSound();
   if(!audioBuffer||at>=total)return;
   const src=audioContext.createBufferSource();
-  src.buffer=audioBuffer;src.loop=true;
-  const gain=audioContext.createGain(),now=audioContext.currentTime;
+  src.buffer=audioBuffer;src.loop=true;src.loopStart=0;src.loopEnd=audioBuffer.duration;
+  const gain=audioContext.createGain();
   src.connect(gain);gain.connect(destination||audioContext.destination);
-  gain.gain.setValueAtTime(1,now+Math.max(0,total-at-.55));
-  gain.gain.linearRampToValueAtTime(0,now+total-at);
+  volume=gain.gain;followSound(total-at);
   src.onended=()=>gain.disconnect();
-  src.start(0,at%audioBuffer.duration,total-at);sourceNode=src;
+  src.start(0,at%audioBuffer.duration);sourceNode=src;
  }
  soundFile.onchange=()=>{
   audioBuffer=audioFile=null;
@@ -422,26 +438,39 @@
  const speed=byId('film-speed'),previewSpeed=byId('preview-speed');
  for(const option of speed.options)previewSpeed.add(option.cloneNode(true));
  const rate=()=>Number(speed.value)||1;
- let previewRaf;
+ let previewRaf,liveRecorder;
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+   if(!transport.hidden&&previewRaf&&sourceNode)pause.click();
+   if(liveRecorder?.state==='recording'){
+    liveRecorder.pause();
+    if(sourceNode)audioContext.suspend();
+   }
+  }else if(liveRecorder?.state==='paused'){
+   if(sourceNode)audioContext.resume();
+   liveRecorder.resume();
+  }
+ });
  function stopPreview(){
   stopSound();
   cancelAnimationFrame(previewRaf);
   transport.hidden=true;progress.hidden=false;
   pause.onclick=scrub.oninput=previewSpeed.onchange=null;
  }
- function playback(draw,length){
+ function playback(draw,length,description){
   let total=length/rate();previewSpeed.value=speed.value;
   let time=0,stamp=performance.now(),playing=true;
   transport.hidden=false;cancel.hidden=true;progress.hidden=true;
   function render(){
    draw(Math.min(length,time*rate()));scrub.value=Math.round(time/total*1000);
+   if(total-time<=.55)followSound(total-time);
    clock.textContent=Math.round(time)+' / '+Math.ceil(total)+'s';
    pause.textContent=playing?'Tạm dừng':time>=total?'Phát lại':'Tiếp tục';
   }
   function tick(now){
    if(!playing)return;
-   time=Math.min(total,time+Math.max(0,now-stamp)/1000);stamp=now;
-   if(time>=total)playing=false;
+   time=advance(time,(now-stamp)/1000,total,rate());stamp=now;
+   if(time>=total){playing=false;stopSound();}
    try{render();}catch(e){stopPreview();status.textContent=e.message;return;}
    if(playing)previewRaf=requestAnimationFrame(tick);
   }
@@ -449,6 +478,7 @@
    const position=time/total;
    speed.value=previewSpeed.value;
    total=length/rate();time=position*total;
+   status.textContent=description+soundNote(total);
    stamp=performance.now();
    if(playing)startSound(time,total);
    render();
@@ -460,6 +490,7 @@
    stamp=performance.now();render();if(playing)previewRaf=requestAnimationFrame(tick);
   };
   scrub.oninput=()=>{stopSound();playing=false;cancelAnimationFrame(previewRaf);time=+scrub.value/1000*total;render();};
+  status.textContent=description+soundNote(total);
   render();startSound(0,total);previewRaf=requestAnimationFrame(tick);
  }
  async function run(record,sample=false){
@@ -495,7 +526,7 @@
     const renderFilm=byId('render-film');
     renderFilm.hidden=false;renderFilm.textContent=rows[0].sample?'Xuất phim mẫu ↓':'Xuất video ↓';
     renderFilm.onclick=()=>run(true,sample||!!rows[0].sample);
-    playback(time=>frameAt(rows,images,f,time,duration,opt),length);
+    playback(time=>frameAt(rows,images,f,time,duration,opt),length,status.textContent);
     return;
    }
    if(record){
@@ -505,16 +536,33 @@
     rec=new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:res===1080?6000000:3500000});
     rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
     recDone=new Promise((resolve,reject)=>{rec.onstop=resolve;rec.onerror=e=>reject(e.error||Error('Không ghi được video'));});
-    rec.start();if(mix)startSound(0,total,mix);
+    rec.start();liveRecorder=rec;if(mix)startSound(0,total,mix);
    }
    status.textContent=record?'Đang tạo video. Giữ trang mở và màn hình sáng.':'Đang xem thử…';
    if(opt.scene.warning)status.textContent+=' '+opt.scene.warning;
-   const started=performance.now(),audioStart=audioContext?.currentTime;
+   let stamp=performance.now(),elapsed=0;
+   const note=soundNote(total);
    await new Promise((resolve,reject)=>{
-    function animate(now){const elapsed=Math.min(total,audioBuffer?audioContext.currentTime-audioStart:(now-started)/1000);if(mode.cancel){resolve();return;}try{frameAt(rows,images,f,elapsed*multiplier,duration,opt);}catch(e){reject(e);return;}progress.value=elapsed/total;if(elapsed<total) requestAnimationFrame(animate);else resolve();}
+    let shown=-1;
+    function animate(now){
+     if(mode.cancel){resolve();return;}
+     elapsed=advance(elapsed,(now-stamp)/1000,total,multiplier);stamp=now;
+     const time=elapsed===total?length:elapsed*multiplier;
+     try{
+      frameAt(rows,images,f,time,duration,opt);
+      if(total-elapsed<=.55)followSound(total-elapsed);
+      const stage=Math.min(rows.length,Math.floor((time-3.7)/duration));
+      if(stage!==shown){
+       shown=stage;
+       status.textContent=(stage===rows.length?'Đang tạo cảnh kết':'Đang vẽ điểm '+(stage+1)+' / '+rows.length)+note+'. Giữ trang mở. '+opt.scene.warning;
+      }
+     }catch(e){reject(e);return;}
+     progress.value=elapsed/total;
+     if(elapsed<total)requestAnimationFrame(animate);else resolve();
+    }
     requestAnimationFrame(animate);
    });
-   if(record&&rec){if(!mode.cancel)await sleep(120);if(rec.state!=='inactive')rec.stop();await recDone;}
+   if(record&&rec){stopSound();if(!mode.cancel)await sleep(120);if(rec.state!=='inactive')rec.stop();await recDone;}
    if(mode.cancel){status.textContent='Đã dừng.';progress.value=0;return;}
    if(record){
     if(!chunks.length)throw Error('Trình duyệt không trả về dữ liệu video.');
@@ -526,7 +574,7 @@
    }
    if(opt.scene.warning)status.textContent+=' '+opt.scene.warning;
   }catch(e){status.textContent='Chưa tạo được video: '+(e.message||'Lỗi ghi hình')+'. Thử độ phân giải 720p hoặc trình duyệt khác.';}
-  finally{if(record)stopSound();if(rec&&rec.state!=='inactive')rec.stop();stopTracks(stream);lock(false);if(mode.cancel)drawCover();}
+  finally{if(record){stopSound();liveRecorder=null;}if(rec&&rec.state!=='inactive')rec.stop();stopTracks(stream);lock(false);if(mode.cancel)drawCover();}
  }
  const screenDialog=byId('screen');
  byId('close-screen').onclick=()=>screenDialog.close();
