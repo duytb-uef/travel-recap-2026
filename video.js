@@ -195,39 +195,62 @@
   }
   ctx.restore();
  }
+ // Give the final shot the same reading time at every travel speed.
+ const outro=4.2;
+ const filmLength=(length,speed)=>(length-outro)/speed+outro;
+ const sceneTime=(time,length,speed)=>Math.min(length,time*speed,length-filmLength(length,speed)+time);
  function finishScene(info,subtitle,seconds,showKm){
-  const reveal=smooth(seconds/.85),rise=smooth((seconds-.55)/.85);
+  const reveal=smooth(seconds/.95),orbit=smooth((seconds-1.55)/1.48);
+  const gold='#ffe099',ivory='#fffaf0';
   ctx.save();
-  ctx.fillStyle='rgba(1,16,33,'+(.26*reveal)+')';ctx.fillRect(0,0,720,1280);
-  // Keep the final reading visible while the route pulls back.
-  if(showKm){
-   const pulse=Math.sin(Math.PI*smooth(seconds/1.25));
-   ctx.shadowColor='#ffbe49aa';ctx.shadowBlur=24*pulse;
-   centerText(amount(info.total),174+5*reveal,49+32*reveal+9*pulse,'#ffdc6b');
-   ctx.shadowBlur=0;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  function title(str,y,size,color,width=630,serif=false){
+   font(size,700,serif);ctx.fillStyle=color;ctx.fillText(str,360,y,width);
+  }
+  ctx.fillStyle='rgba(1,10,25,'+(.22*reveal)+')';ctx.fillRect(0,0,720,1280);
+  // A thin compass dial traces the circumference as the camera settles.
+  if(orbit>0){
+   ctx.save();ctx.translate(360,636);ctx.globalAlpha=Math.min(1,orbit*6);
+   const start=-Math.PI/2,angle=start+tau*orbit;
+   ctx.lineWidth=2;ctx.strokeStyle='#ffdf9877';
+   ctx.beginPath();ctx.arc(0,0,301,start,angle);ctx.stroke();
+   for(let i=0;i<96*orbit;i++){
+    const a=start+tau*i/96,x=Math.cos(a),y=Math.sin(a);
+    ctx.strokeStyle=i%8?'#c6eeff65':gold;
+    const r=i%8?314:324;
+    ctx.beginPath();ctx.moveTo(x*309,y*309);ctx.lineTo(x*r,y*r);ctx.stroke();
+   }
+   ctx.translate(301*Math.cos(angle),301*Math.sin(angle));
+   const flash=Math.sin(Math.PI*smooth((seconds-2.7)/.75));
+   ctx.shadowColor='#ffb740';ctx.shadowBlur=18;
+   disk(0,0,5+flash*5,ivory);
+   ctx.scale(1+flash,1+flash);ctx.fillStyle=gold;
+   ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(3,-3);ctx.lineTo(21,0);ctx.lineTo(3,3);
+   ctx.lineTo(0,15);ctx.lineTo(-3,3);ctx.lineTo(-21,0);ctx.lineTo(-3,-3);ctx.fill();
+   ctx.restore();
   }
   ctx.globalAlpha=reveal;
-  centerText(showKm?(info.partial?'QUÃNG ĐƯỜNG ĐÃ XÁC ĐỊNH':'TỔNG QUÃNG ĐƯỜNG'):'TỔNG HÀNH TRÌNH',96,27,'#fff');
-  const reach=210*smooth((seconds-.25)/.85);
-  ctx.fillStyle='#ffdc6b';ctx.fillRect(360-reach,249,reach*2,3);
-  const burst=clamp((seconds-.42)/1.8,0,1);
-  ctx.globalAlpha=Math.sin(Math.PI*burst);
-  for(let i=0;i<36;i++){
-   const angle=i*2.4,r=65+(125+(i%7)*26)*(1-(1-burst)**3);
-   const x=360+Math.cos(angle)*r,y=176+Math.sin(angle)*r*.48;
-   if(Math.abs(y-176)>49)disk(x,y,1.5+i%3,i%3?'#ffe08b':'#fff');
-  }
+  title(showKm?(info.partial?'QUÃNG ĐƯỜNG ĐÃ XÁC ĐỊNH':'TỔNG QUÃNG ĐƯỜNG'):'TỔNG HÀNH TRÌNH',98,25,ivory);
+  const value=showKm?amount(info.total):info.legs+' chặng';
+  const shine=smooth((seconds-.45)/1.85)*980-130;
+  const metal=ctx.createLinearGradient(shine-135,0,shine+135,36);
+  metal.addColorStop(0,'#ffd177');metal.addColorStop(.5,'#fffdf3');metal.addColorStop(1,gold);
+  ctx.globalAlpha=showKm?1:reveal;
+  ctx.shadowBlur=15;ctx.shadowColor='#031123';
+  title(value,174+29*reveal,49+56*reveal,metal);
+  ctx.shadowBlur=0;
+  const rise=smooth((seconds-1.18)/.78);
   ctx.globalAlpha=rise;
   const summary=info.returns&&info.legs===2*info.returns
-   ?info.returns+' chuyến khứ hồi  ·  '+info.legs+' chặng'
-   :info.legs+' chặng';
-  centerText(summary,1064+32*(1-rise),38,'#ffdc6b');
-  ctx.globalAlpha=smooth((seconds-1)/.8);
-  centerText(subtitle,1132,27);
+   ?info.returns+' chuyến khứ hồi'+(showKm?'  ·  '+info.legs+' chặng':'')
+   :showKm?info.legs+' chặng':'';
+  if(summary)title(summary,1044+32*(1-rise),39,ivory);
+  ctx.globalAlpha=smooth((seconds-1.68)/.75);
+  if(subtitle)title(subtitle,summary?1118:1075,34,gold,614,true);
   ctx.restore();
  }
  function frameAt(rows,images,stops,elapsed,duration,opt){
-  const info=opt.scene,first=stops[0],intro=3.7,outro=4.2;
+  const info=opt.scene,first=stops[0],intro=3.7;
   const end=intro+rows.length*duration,final=elapsed>=end;
   const index=clamp(Math.floor((elapsed-intro)/duration),0,rows.length-1);
   const local=clamp((elapsed-intro)/duration-index,0,1);
@@ -238,7 +261,7 @@
   const climbs=moving&&(current.prev.radius||info.initial)>current.radius*8;
   const t=climbs?smooth((local-.31)/.57):smooth((local-.035)/.78);
   const arrived=last?.v||first?.v||info.center;
-  const exit=smooth((elapsed-end)/2.15);
+  const exit=smooth((elapsed-end)/1.92),collapse=smooth((elapsed-end-.48)/.89);
   const symbolic=schematic&&!final&&elapsed>=intro;
   const fading=final&&schematic?1-exit:symbolic?1:0;
   let focus=moving?current.path(t):arrived;
@@ -247,7 +270,7 @@
    const q=smooth((elapsed-1.36)/(intro-1.36));
    R=zoomTo(sphereRadius,schematic?sphereRadius:info.initial,q);
   }else if(final){
-   R=zoomTo(schematic?sphereRadius:R,info.radius,exit);focus=leg(arrived,info.center)(exit);
+   R=zoomTo(schematic?sphereRadius:R,273,exit);focus=leg(arrived,info.center)(exit);
   }else if(schematic){
    R=sphereRadius;
   }else if(moving){
@@ -292,8 +315,8 @@
    centerText(opt.subtitle,1070,27,'#e5f6ff');
    ctx.globalAlpha=1;
   }
-  if(elapsed>2.35&&!symbolic){
-   ctx.save();ctx.globalAlpha=smooth((elapsed-2.35)/.95)*(1-fading);ctx.lineCap=ctx.lineJoin='round';
+  if(elapsed>2.35&&!symbolic&&collapse<1){
+   ctx.save();ctx.globalAlpha=smooth((elapsed-2.35)/.95)*(1-fading)*(1-collapse);ctx.lineCap=ctx.lineJoin='round';
    const seen=stops.filter(s=>s.i<=index);
    for(const s of seen){
     if(!s.prev||s.km<.001)continue;
@@ -310,7 +333,7 @@
     for(let k=0;k<s.steps.length&&s.steps[k]<limit;k++)vertex(s.trail[k],s.steps[k]);
     vertex(s.path(limit),limit);
     if(s!==current&&s.lane.count>8){
-     ctx.globalAlpha=Math.min(.42,5/s.lane.count)*(final||current?.lane?.count>8?1:.45)*smooth((elapsed-2.35)/.95)*(1-fading);
+     ctx.globalAlpha=Math.min(.42,5/s.lane.count)*(final||current?.lane?.count>8?1:.45)*smooth((elapsed-2.35)/.95)*(1-fading)*(1-collapse);
      ctx.strokeStyle=byId('flight-color').value||(s.lane.direction>0?'#ffda72':'#62e6e0');
      ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
      continue;
@@ -325,6 +348,7 @@
     if(s===current||s===first){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,15+5*Math.sin(elapsed*5),0,tau);ctx.stroke();}
    }
    const labels=[],labeled=new Set();
+   if(final)ctx.globalAlpha*=1-smooth((elapsed-end)/.46);
    for(const s of new Set([last,last?.prev,first,...(final?seen:[])])){
     if(!s||labels.length>=5)continue;
     const key=s.p.lat+','+s.p.lng;
@@ -370,6 +394,18 @@
    txt(schematic?'Chưa xác định vị trí · Không tính km':moving?(current.road?'Tuyến ô tô  ·  OSRM':'Đường chim bay'):row.province,left,1168,22,'#d6e5ec',600,false,675-left);
   }
   if(final){
+   if(last&&collapse>0){
+    const [x,y,z]=pos(last.v);
+    if(z>0){
+     ctx.save();ctx.globalAlpha=collapse;
+     const pulse=(elapsed-end)%1.55/1.55;
+     const glow=ctx.createRadialGradient(x,y,0,x,y,44);
+     glow.addColorStop(0,'#ffbf3aee');glow.addColorStop(1,'#ffb13200');
+     disk(x,y,44,glow);disk(x,y,8,'#fff3bb');
+     ctx.globalAlpha*=1-pulse;ctx.strokeStyle='#ffe692';ctx.lineWidth=3;
+     ctx.beginPath();ctx.arc(x,y,11+47*pulse,0,tau);ctx.stroke();ctx.restore();
+    }
+   }
    finishScene(info,opt.subtitle,elapsed-end,showKm);
   }
   if(rows[0].sample)txt('MẪU',30,45,18,'#ffe289',700);
@@ -495,11 +531,11 @@
   pause.onclick=scrub.oninput=previewSpeed.onchange=null;
  }
  function playback(draw,length,description){
-  let total=length/rate();previewSpeed.value=speed.value;
+  let total=filmLength(length,rate());previewSpeed.value=speed.value;
   let time=0,stamp=performance.now(),playing=true;
   transport.hidden=false;cancel.hidden=true;progress.hidden=true;
   function render(){
-   draw(Math.min(length,time*rate()));scrub.value=Math.round(time/total*1000);
+   draw(sceneTime(time,length,rate()));scrub.value=Math.round(time/total*1000);
    const label=description+soundNote(total,time);
    if(status.textContent!==label)status.textContent=label;
    if(total-time<=.55)followSound(total-time);
@@ -514,9 +550,9 @@
    if(playing)previewRaf=requestAnimationFrame(tick);
   }
   previewSpeed.onchange=()=>{
-   const position=time/total;
+   const position=sceneTime(time,length,rate());
    speed.value=previewSpeed.value;
-   total=length/rate();time=position*total;
+   total=filmLength(length,rate());time=position<length-outro?position/rate():total-(length-position);
    stamp=performance.now();
    if(playing)startSound(time,total);
    render();
@@ -548,7 +584,7 @@
    await readSound(file);
    if(mode.cancel)return;
    if(audioBuffer&&byId('sound-fit').checked)duration=Math.max(duration,(audioBuffer.duration-7.9)/rows.length);
-   const length=3.7+rows.length*duration+4.2, multiplier=rate(),total=length/multiplier;
+   const length=3.7+rows.length*duration+outro, multiplier=rate(),total=filmLength(length,multiplier);
    if(audioBuffer)musicBlock(total);
    const [images]=await Promise.all([loadImages(rows),Promise.race([ready,sleep(4500)]),Promise.race([landReady,sleep(4000)]),Promise.race([fontReady,sleep(4000)])]);if(mode.cancel)return;
    const f=pointFrame(rows);
@@ -584,7 +620,7 @@
     function animate(now){
      if(mode.cancel){resolve();return;}
      elapsed=advance(elapsed,(now-stamp)/1000,total,multiplier);stamp=now;
-     const time=elapsed===total?length:elapsed*multiplier;
+     const time=sceneTime(elapsed,length,multiplier);
      try{
       frameAt(rows,images,f,time,duration,opt);
       if(total-elapsed<=.55)followSound(total-elapsed);
