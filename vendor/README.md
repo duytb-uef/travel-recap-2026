@@ -1,0 +1,1 @@
+`mediabunny.js` is the unmodified browser bundle `dist/bundles/mediabunny.min.mjs` from [Mediabunny 1.66.8](https://www.npmjs.com/package/mediabunny/v/1.66.8), distributed under the [Mozilla Public License 2.0](./mediabunny-LICENSE.txt). The same npm package includes the corresponding source code in `src/`.

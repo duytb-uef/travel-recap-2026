@@ -157,7 +157,9 @@
    total+=s.km;
    if(!s.prev)continue;
    if(!s.trail){
-    s.trail=Array.from({length:101},(_,i)=>s.path(i/100));s.steps=s.trail.map((_,i)=>i/100);
+    const segments=clamp(Math.ceil(s.km/80),24,100);
+    s.steps=Array.from({length:segments+1},(_,i)=>i/segments);
+    s.trail=s.steps.map(u=>s.path(u));
    }
    const distance=Math.max(2,s.km);
    const near=assets.patches.some(a=>a.half<.1&&Math.abs(a.cx-s.p.lng*rad)<a.half&&Math.abs(a.cy-Math.asinh(Math.tan(s.p.lat*rad)))<a.half);
@@ -268,7 +270,9 @@
   const schematic=!current||(index>0&&!current.prev);
   const moving=current?.prev&&current.km>.001;
   const climbs=moving&&(current.prev.radius||info.initial)>current.radius*8;
-  const t=climbs?smooth((local-.31)/.57):smooth((local-.035)/.78);
+  // Travel through the entire leg, including the frames either side of a turn.
+  // On a large zoom-out, move slowly until the long route fits in view.
+  const t=climbs?local**3*(4-3*local):blend(local,smooth(local),.48);
   const arrived=last?.v||first?.v||info.center;
   const exit=smooth((elapsed-end)/1.92),collapse=smooth((elapsed-end-.48)/.89);
   const symbolic=schematic&&!final&&elapsed>=intro;
@@ -327,7 +331,9 @@
   if(elapsed>2.35&&!symbolic&&collapse<1){
    ctx.save();ctx.globalAlpha=smooth((elapsed-2.35)/.95)*(1-fading)*(1-collapse);ctx.lineCap=ctx.lineJoin='round';
    const seen=stops.filter(s=>s.i<=index);
+   const pins=new Map();
    for(const s of seen){
+    pins.set(s.p.lat+','+s.p.lng,s);
     if(!s.prev||s.km<.001)continue;
     const limit=s===current?t:1;
     const past=s!==current&&!final;
@@ -351,7 +357,7 @@
     ctx.strokeStyle='#07102390';ctx.lineWidth=width+3;ctx.stroke();
     ctx.strokeStyle=s.color;ctx.lineWidth=width;ctx.stroke();ctx.restore();
    }
-   for(const s of seen){
+   for(const s of pins.values()){
     const [x,y,z]=pos(s.v);if(z<=0||x<0||x>720||y<0||y>1280)continue;
     disk(x,y,9,'white');disk(x,y,6,s.color);
     if(s===current||s===first){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,15+5*Math.sin(elapsed*5),0,tau);ctx.stroke();}
@@ -372,7 +378,7 @@
     labeled.add(key);
     tag(s.p.place,x,py,s===last);labels.push([x,py]);
    }
-   if(moving&&t<1&&!final&&(!climbs||local>.23)){
+   if(moving&&!final){
     const [x,y,z]=along(current,current.path(t),t),lo=clamp(t-.009,0,1),hi=clamp(t+.009,0,1);
     const a=along(current,current.path(lo),lo),b=along(current,current.path(hi),hi);
     if(z>0)vehicle(x,y,Math.atan2(b[1]-a[1],b[0]-a[0]),current.road,current.color);
@@ -576,10 +582,90 @@
   scrub.oninput=()=>{stopSound();playing=false;cancelAnimationFrame(previewRaf);time=+scrub.value/1000*total;render();};
   render();startSound(0,total);previewRaf=requestAnimationFrame(tick);
  }
+ // The encoder receives one timestamped frame at a time. Device load only
+ // affects export time, never the number of frames or the soundtrack clock.
+ async function encodeFilm(lib,total,draw){
+  const fps=30,frames=Math.ceil(total*fps),{width,height}=canvas;
+  const bitrate=width>=1080?6000000:3500000;
+  const sampleRate=48000;
+  if(!await lib.canEncodeVideo('avc',{width,height,bitrate}))return null;
+  if(audioBuffer&&!await lib.canEncodeAudio('aac',{numberOfChannels:2,sampleRate,bitrate:128000}))return null;
+  const target=new lib.BufferTarget();
+  const output=new lib.Output({format:new lib.Mp4OutputFormat({fastStart:'in-memory'}),target});
+  const video=new lib.CanvasSource(canvas,{codec:'avc',bitrate,keyFrameInterval:1});
+  output.addVideoTrack(video,{frameRate:fps});
+  const audio=audioBuffer?new lib.AudioBufferSource({codec:'aac',bitrate:128000}):null;
+  if(audio)output.addAudioTrack(audio);
+  const channels=audio?[0,1].map(c=>audioBuffer.getChannelData(c%audioBuffer.numberOfChannels)):null;
+  const samples=Math.round(total*sampleRate);
+  await output.start();
+  try{
+   for(let i=0;i<frames;i++){
+    if(mode.cancel)return null;
+    if(i%fps===0){
+     status.textContent='Đang xuất MP4 · '+Math.floor(i/frames*100)+'%'+soundNote(total,i/fps);
+     if(audio){
+      const begin=i/fps*sampleRate,n=Math.min(sampleRate,samples-begin);
+      if(n>0){
+       const part=audioContext.createBuffer(2,n,sampleRate);
+       for(let c=0;c<2;c++){
+        const dst=part.getChannelData(c),src=channels[c];
+        for(let k=0;k<n;k++){
+         const p=(begin+k)*audioBuffer.sampleRate/sampleRate%loopFrames;
+         const j=Math.floor(p);
+         dst[k]=blend(src[j],src[(j+1)%loopFrames],p-j)*Math.min(1,(samples-begin-k)/(.55*sampleRate));
+        }
+       }
+       await audio.add(part);
+      }
+     }
+    }
+    draw(i===frames-1?total:i/fps);
+    await video.add(i/fps,1/fps);
+    progress.value=(i+1)/frames;
+    if(i%6===0)await sleep(0);
+   }
+   await output.finalize();
+   return new Blob([target.buffer],{type:'video/mp4'});
+  }finally{
+   if(output.state==='started')await output.cancel();
+  }
+ }
+ async function checkFilm(lib,blob,total,remux){
+  const input=new lib.Input({source:new lib.BlobSource(blob),formats:[lib.MP4,lib.WEBM]});
+  try{
+   const track=await input.getPrimaryVideoTrack();
+   if(!track)throw Error('Tệp thiếu hình ảnh');
+   if(audioBuffer&&!await input.getPrimaryAudioTrack())throw Error('Tệp thiếu âm thanh');
+   const pts=[];
+   for await(const packet of new lib.EncodedPacketSink(track).packets(undefined,undefined,{metadataOnly:true})){
+    pts.push(packet.timestamp);
+   }
+   pts.sort((a,b)=>a-b);
+   if(!pts.length||pts.at(-1)<total-.5||pts.some((t,i)=>t-(pts[i-1]||0)>1))
+    throw Error('Hình bị gián đoạn khi xuất. Hãy giữ màn hình sáng và thử lại ở 720p');
+   if(remux&&blob.type==='video/mp4'){
+    const target=new lib.BufferTarget();
+    const output=new lib.Output({format:new lib.Mp4OutputFormat({fastStart:'in-memory'}),target});
+    const job=await lib.Conversion.init({input,output});
+    if(job.isValid&&!job.discardedTracks.length){
+     await job.execute();
+     return new Blob([target.buffer],{type:blob.type});
+    }
+   }
+   return blob;
+  }finally{input.dispose();}
+ }
+ function showFilm(blob,sample){
+  const mp4=blob.type.includes('mp4');
+  objectURL=URL.createObjectURL(blob);result.src=objectURL;result.hidden=false;canvas.hidden=true;
+  download.href=objectURL;download.download=(sample?'duy-demo-2026.':'duy-travel-2026.')+(mp4?'mp4':'webm');download.hidden=false;
+  status.textContent='Video đã tạo xong ('+(mp4?'MP4':'WebM')+'). Xem lại và bấm Lưu video. '+(audioBuffer?'Đã ghép âm thanh.':'Video không có âm thanh.');
+ }
  async function run(record,sample=false){
   if(mode.busy)return;const rows=Array.isArray(sample)?sample:(sample||(!record&&!data.length)?demo:entries());if(!rows.length){status.textContent='Chưa có địa điểm. Thêm địa điểm rồi thử lại.';return;}
   const file=soundFile.files[0];
-  const mime=record?chooseMime(file):null;if(record&&mime===null){status.textContent='Trình duyệt này chưa hỗ trợ quay Canvas. Hãy thử Safari hoặc Chrome phiên bản mới trên máy tính.';return;}
+  const mime=record?chooseMime(file):null;
   let stream=null,rec=null,chunks=[],recDone=null;
   byId('render-film').hidden=true;stopPreview();const dialog=byId('screen');
   if(!dialog.open)dialog.showModal();
@@ -595,7 +681,7 @@
    if(mode.cancel)return;
    if(audioBuffer&&byId('sound-fit').checked)duration=Math.max(duration,(audioBuffer.duration-7.9)/rows.length);
    const length=3.7+rows.length*duration+outro, multiplier=rate(),total=filmLength(length,multiplier);
-   if(audioBuffer)musicBlock(total);
+   if(audioBuffer&&!record)musicBlock(total);
    const [images]=await Promise.all([loadImages(rows),Promise.race([ready,sleep(4500)]),Promise.race([landReady,sleep(4000)]),Promise.race([fontReady,sleep(4000)])]);if(mode.cancel)return;
    const f=pointFrame(rows);
    mode.controller=new AbortController();
@@ -613,6 +699,23 @@
     playback(time=>frameAt(rows,images,f,time,duration,opt),length,status.textContent);
     return;
    }
+   const lib=await import('./vendor/mediabunny.js');
+   let encoded;
+   try{
+    encoded=await encodeFilm(lib,total,at=>frameAt(rows,images,f,sceneTime(at,length,multiplier),duration,opt));
+   }catch(err){
+    console.warn('MP4 encoder unavailable',err);
+    if(mime===null)throw err;
+   }
+   if(mode.cancel)return;
+   if(encoded){
+    const checked=await checkFilm(lib,encoded,total,false);
+    if(!mode.cancel)showFilm(checked,rows[0].sample);
+    return;
+   }
+   if(mime===null)throw Error('Trình duyệt chưa hỗ trợ xuất video');
+   if(audioBuffer)musicBlock(total);
+   frameAt(rows,images,f,0,duration,opt);
    if(record){
     // Prime the canvas and encoder before the film and soundtrack clocks start.
     const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -687,9 +790,8 @@
     if(!chunks.length)throw Error('Trình duyệt không trả về dữ liệu video.');
     const type=(rec.mimeType||mime||'video/webm').split(';')[0];
     const blob=new Blob(chunks,{type});
-    objectURL=URL.createObjectURL(blob);result.src=objectURL;result.hidden=false;canvas.hidden=true;
-    download.href=objectURL;download.download=(rows[0].sample?'duy-demo-2026.':'duy-travel-2026.')+(type.includes('mp4')?'mp4':'webm');download.hidden=false;
-    status.textContent='Video đã tạo xong ('+(type.includes('mp4')?'MP4':'WebM')+'). Xem lại và bấm Lưu video. '+(audioBuffer?'Đã ghép âm thanh.':'Video không có âm thanh.');
+    const checked=await checkFilm(lib,blob,total,true);
+    if(!mode.cancel)showFilm(checked,rows[0].sample);
    }
    if(opt.scene.warning)status.textContent+=' '+opt.scene.warning;
   }catch(e){status.textContent='Chưa tạo được video: '+(e.message||'Lỗi ghi hình')+'. Thử độ phân giải 720p hoặc trình duyệt khác.';}
