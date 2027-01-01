@@ -65,7 +65,8 @@
   const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
   if(d<.001)return xy;
   const road=style==='road',map=style==='map';
-  const gap=Math.min(road?17:map?34:60,d*(road ? .055 : .24), (road?110:map?155:230)/Math.max(1,lane.count-1));
+  const span=lane.count>8?Math.min(d*.14,road?42:map?44:68):(road?110:map?155:230);
+  const gap=Math.min(road?17:map?34:60,d*(road ? .055 : .24),span/Math.max(1,lane.count-1));
   const lift=lane.count===1?(road||map?0:Math.min(69,d*.17)):lane.slot*gap;
   const offset=lift*Math.sin(Math.PI*progress)/d;
   xy[0]+=dy*offset;xy[1]-=dx*offset;
@@ -151,6 +152,7 @@
      if(pen)ctx.lineTo(...q);else ctx.moveTo(...q);pen=true;
     }
     const width=Math.max(1.2,Math.min(4,95/lane.count));
+    if(lane.count>8){ctx.strokeStyle=lane.direction>0?'#ffca6377':'#46e1dd77';ctx.lineWidth=1.3;ctx.stroke();continue;}
     ctx.strokeStyle='#09212bc9';ctx.lineWidth=width+2;ctx.stroke();
     ctx.strokeStyle=['#ffac57','#46e1dd','#ff80ad','#f9e66b','#bda5ff'][lane.index%5];
     ctx.lineWidth=width;ctx.stroke();

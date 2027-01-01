@@ -7,16 +7,16 @@
 <title>2026 · Những nơi tôi đã đi</title>
 <meta name="description" content="Một năm, những miền đất và những ký ức đáng giữ lại.">
 <link rel="stylesheet" href="./styles.css">
-<script defer src="./orb.js?v=names1"></script>
-<script defer src="./places.js?v=trips2"></script>
+<script defer src="./orb.js?v=mapfix1"></script>
+<script defer src="./places.js?v=mapfix1"></script>
 <script defer src="./route.js?v=names1"></script>
-<script defer src="./app.js?v=names1"></script>
+<script defer src="./app.js?v=mapfix1"></script>
 <script defer src="./earth.js"></script>
 <script defer src="./journey.js?v=repeat2"></script>
-<script defer src="./video.js?v=loop2"></script>
+<script defer src="./video.js?v=mapfix1"></script>
 <link rel='stylesheet' href='./studio.css?v=rate1'>
 <script defer src="./schedule-parser.js?v=trips2"></script>
-<script defer src="./schedule.js?v=names1"></script></head>
+<script defer src="./schedule.js?v=mapfix1"></script></head>
 <body>
 <header class="topbar">
   <a class="brand" href="./"><span class="brand-mark">✳</span><span>DUY.<small> travel diary</small></span></a>
@@ -90,6 +90,7 @@
     </form>
    </section>
    <strong>Thứ tự hành trình</strong>
+   <div id="retry-places"></div>
    <div id="route-list"></div>
    <div id="video-section" class="video-controls">
     <label class="check-label"><input type="checkbox" id="sat-detail" checked> Phóng gần ảnh vệ tinh</label>

@@ -35,7 +35,7 @@ window.PlaceSearch=(()=>{
    const name=p.name||street||p.city;
    return {name,lat,lng,province:p.state||p.city||p.county||p.country,
     address:parts([street,p.locality,p.district,p.city,p.county,p.state,p.country].filter(s=>s&&fold(s)!==fold(name))),
-    kind:p.osm_value,number:p.housenumber,country:p.countrycode};
+    region:p.type==='state'||p.osm_value==='state'||(p.osm_value==='historic'&&/^tỉnh /iu.test(name)),kind:p.osm_value,number:p.housenumber,country:p.countrycode};
   });
  }
  async function cities(q,vn,signal){
@@ -45,7 +45,7 @@ window.PlaceSearch=(()=>{
   return (d.results||[]).map(p=>({
    name:p.name,lat:p.latitude,lng:p.longitude,province:p.admin1||p.name,
    address:parts([p.admin2,p.admin1,p.country].filter(s=>s&&fold(s)!==fold(p.name))),
-   kind:'city',population:p.population,country:p.country_code
+   region:p.feature_code==='ADM1',kind:'city',population:p.population,country:p.country_code
   }));
  }
  function rank(items,term,scope){
@@ -56,11 +56,13 @@ window.PlaceSearch=(()=>{
    if(!valid(item)||!item.name||scope==='vn'&&item.country!=='VN')continue;
    const name=fold(item.name),all=name+' '+fold(item.address);
    const matches=tokens.filter(t=>(' '+all+' ').includes(' '+t+' ')).length;
-   const exact=name===key;
+   const regionName=s=>s.replace(/^(tinh|thanh pho|province of) /,'').replace(/ province$/,'');
+   const regionMatch=item.region&&item.country==='VN'&&regionName(name)===regionName(key);
+   const exact=name===key||regionMatch;
    if(district&&!exact&&!name.startsWith(key+' '))continue;
    if(number&&fold(item.number)!==number&&!name.startsWith(number+' '))continue;
    if(!exact&&!name.includes(key)&&matches<Math.ceil(tokens.length*.5))continue;
-   const score=(exact&&item.population>=30000?18:0)+(exact?100:name.startsWith(key+' ')?60:name.includes(key)?42:0)+matches*10+
+   const score=(regionMatch?(item.kind==='historic'?15:30):0)+(exact&&item.population>=30000?18:0)+(exact?100:name.startsWith(key+' ')?60:name.includes(key)?42:0)+matches*10+
     (scope==='auto'&&item.country==='VN'?8:0)+(['university','school','hospital','marketplace','city','town'].includes(item.kind)?5:0)-
     (['bus_stop','platform','subway'].includes(item.kind)?12:0);
    out.push({...item,score,exact});
@@ -75,7 +77,7 @@ window.PlaceSearch=(()=>{
  async function find(query,scope,signal){
   const key=scope+'|'+query;
   if(cache.has(key))return cache.get(key);
-  const q=query.replace(/^sài gòn$|^sai gon$|^hcm$/i,'Hồ Chí Minh').replace(/\b(tp\.?\s*hcm|hcmc)\b/gi,'Hồ Chí Minh').replace(/^ĐH\s+/i,'Đại học ').replace(/^Q\.?\s*(\d+)$/i,'Quận $1');
+  const q=query.replace(/^tỉnh\s+/iu,'').replace(/^sài gòn$|^sai gon$|^hcm$/i,'Hồ Chí Minh').replace(/\b(tp\.?\s*hcm|hcmc)\b/gi,'Hồ Chí Minh').replace(/^ĐH\s+/i,'Đại học ').replace(/^Q\.?\s*(\d+)$/i,'Quận $1');
   const numbered=/^(quan|phuong|huyen|xa) \d+$/.test(fold(q));
   const acronym=/^[a-zA-Z]{2,7}$/.test(q);
   const vn=scope==='vn'||scope==='auto'&&(numbered||acronym&&q.toUpperCase()===q);
@@ -84,6 +86,10 @@ window.PlaceSearch=(()=>{
   const answers=await Promise.allSettled(calls);
   const items=answers.flatMap(a=>a.status==='fulfilled'?a.value:[]);
   let hits=rank(items,q,scope);
+  if(!signal.aborted&&scope==='auto'&&!vn&&!acronym&&!numbered&&q.split(/\s+/).length<=4&&
+     !hits.some(p=>p.region&&p.exact)&&(!hits.length||hits[0].country==='VN'&&hits[1]&&hits[0].score-hits[1].score<7)){
+   try{hits=rank([...items,...await photon(q,true,20,signal)],q,scope);}catch{}
+  }
   if(!hits.length&&!signal.aborted&&scope==='auto'&&acronym){
    try{hits=rank([...items,...await photon(q,!vn,18,signal)],q,scope);}catch{}
   }

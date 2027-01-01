@@ -26,6 +26,37 @@
   const rival=hits.slice(1).some(p=>best.score-p.score<7&&Orb.distance([best.lat,best.lng],[p.lat,p.lng])>2000);
   return rival?-1:0;
  }
+ function retryPlaces(){
+  const panel=$('#retry-places');panel.replaceChildren();
+  const missing=new Set(trips.filter(t=>!hasCoord(t)).map(t=>t.place));
+  if(!missing.size)return;
+  panel.append(text('small','Chưa có vị trí. Bấm tên để tra lại qua Photon và Open-Meteo.'));
+  for(const name of missing){
+   const retry=button('Tìm lại · '+name,async()=>{
+    retry.disabled=true;retry.textContent='Đang tìm '+name+'…';
+    const task=new AbortController(),timer=setTimeout(()=>task.abort(),10000);
+    try{
+     const {hits}=await PlaceSearch.find(name,'auto',task.signal);
+     const hit=hits[suggested(name,hits)];
+     if(!retry.isConnected)return;
+     if(!hit){
+      const trip=trips.find(t=>!hasCoord(t)&&t.place===name);
+      if(trip){editTrip(trip);$('#find-place').click();}
+      return;
+     }
+     for(const trip of trips)if(!hasCoord(trip)&&trip.place===name){
+      Object.assign(trip,{lat:hit.lat,lng:hit.lng,province:hit.province||hit.name});
+      if(fields.id.value===trip.id)resetForm();
+     }
+     render();await saveDraft();
+    }catch{panel.append(text('small','Chưa tra được vị trí. Hãy thử lại.'));}
+    finally{clearTimeout(timer);retry.disabled=false;retry.textContent='Tìm lại · '+name;}
+   });
+   panel.append(retry);
+  }
+ }
+ window.addEventListener('travel:changed',retryPlaces);
+ if(ready)retryPlaces();
  function summary(){
   const missing=rows.filter(row=>row.index<0).length;
   const urls=rows.filter(row=>/https?:/i.test(row.q)&&!PlaceSearch.fromLink(row.q)).length;

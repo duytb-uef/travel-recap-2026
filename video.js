@@ -239,15 +239,19 @@
   const t=climbs?smooth((local-.31)/.57):smooth((local-.035)/.78);
   const arrived=last?.v||first?.v||info.center;
   const exit=smooth((elapsed-end)/2.15);
+  const symbolic=schematic&&!final&&elapsed>=intro;
+  const fading=final&&schematic?1-exit:symbolic?1:0;
   let focus=moving?current.path(t):arrived;
   let R=last?.radius||info.initial;
   if(elapsed<intro){
    const q=smooth((elapsed-1.36)/(intro-1.36));
-   R=zoomTo(sphereRadius,info.initial,q);
+   R=zoomTo(sphereRadius,schematic?sphereRadius:info.initial,q);
   }else if(final){
-   R=zoomTo(R,info.radius,exit);focus=leg(arrived,info.center)(exit);
+   R=zoomTo(schematic?sphereRadius:R,info.radius,exit);focus=leg(arrived,info.center)(exit);
+  }else if(schematic){
+   R=sphereRadius;
   }else if(moving){
-   const start=current.prev.radius||info.initial;
+   const start=current.prev.i>0&&!current.prev.prev?sphereRadius:current.prev.radius||info.initial;
    R=zoomTo(start,current.radius,smooth(local/.44));
    R*=1+.11*Math.sin(t*Math.PI);
    const lead=current.path(clamp(t+.12,0,1));
@@ -288,12 +292,15 @@
    centerText(opt.subtitle,1070,27,'#e5f6ff');
    ctx.globalAlpha=1;
   }
-  if(elapsed>2.35){
-   ctx.save();ctx.globalAlpha=smooth((elapsed-2.35)/.95);ctx.lineCap=ctx.lineJoin='round';
+  if(elapsed>2.35&&!symbolic){
+   ctx.save();ctx.globalAlpha=smooth((elapsed-2.35)/.95)*(1-fading);ctx.lineCap=ctx.lineJoin='round';
    const seen=stops.filter(s=>s.i<=index);
    for(const s of seen){
     if(!s.prev||s.km<.001)continue;
     const limit=s===current?t:1;
+    const past=s!==current&&!final;
+    ctx.save();
+    if(past)ctx.globalAlpha*=s===current?.prev?0.42:0.24;
     let pen=false;ctx.beginPath();
     function vertex(v,u){
      const [x,y,z]=along(s,v,u);
@@ -302,9 +309,15 @@
     }
     for(let k=0;k<s.steps.length&&s.steps[k]<limit;k++)vertex(s.trail[k],s.steps[k]);
     vertex(s.path(limit),limit);
+    if(s!==current&&s.lane.count>8){
+     ctx.globalAlpha=Math.min(.42,5/s.lane.count)*(final||current?.lane?.count>8?1:.45)*smooth((elapsed-2.35)/.95)*(1-fading);
+     ctx.strokeStyle=byId('flight-color').value||(s.lane.direction>0?'#ffda72':'#62e6e0');
+     ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
+     continue;
+    }
     const width=s===current?6:clamp((s.road?68:145)/s.lane.count,1,4.5);
     ctx.strokeStyle='#07102390';ctx.lineWidth=width+3;ctx.stroke();
-    ctx.strokeStyle=s.color;ctx.lineWidth=width;ctx.stroke();
+    ctx.strokeStyle=s.color;ctx.lineWidth=width;ctx.stroke();ctx.restore();
    }
    for(const s of seen){
     const [x,y,z]=pos(s.v);if(z<=0||x<0||x>720||y<0||y>1280)continue;
@@ -321,10 +334,10 @@
     const nearby=seen.some(o=>o!==s&&Math.hypot(pos(o.v)[0]-x,pos(o.v)[1]-y)<26);
     if(nearby&&s!==first&&s!==last&&!final)continue;
     const above=s===last||seen.some(o=>o!==s&&pos(o.v)[1]>y+12&&Math.abs(pos(o.v)[0]-x)<220);
-    const py=(above?[y-90,y-145,y+37]:[y+37,y+90,y-95]).find(v=>v>=210&&v<970&&!labels.some(([lx,ly])=>Math.abs(lx-x)<260&&Math.abs(ly-v)<63));
+    const py=(above?[y-118,y-175,y+64]:[y+64,y+121,y-118]).find(v=>v>=210&&v<970&&!labels.some(([lx,ly])=>Math.abs(lx-x)<260&&Math.abs(ly-v)<63));
     if(py===undefined)continue;
     labeled.add(key);
-    tag(nearby?s.p.province:s.p.place,x,py,s===last);labels.push([x,py]);
+    tag(s.p.place,x,py,s===last);labels.push([x,py]);
    }
    if(moving&&t<1&&!final&&(!climbs||local>.23)){
     const [x,y,z]=along(current,current.path(t),t),lo=clamp(t-.009,0,1),hi=clamp(t+.009,0,1);
@@ -336,36 +349,25 @@
   if(elapsed>=intro&&!final){
    const row=rows[index];
    centerText(index?rows[index-1].place+'  →  '+row.place:row.place,110,36);
-   if(schematic){
-    ctx.save();
-    const u=index?t:1;
-    ctx.fillStyle='#04182bbd';roundRect(50,535,620,196,32);ctx.fill();
-    if(index){
-     const line=limit=>{
-      ctx.beginPath();
-      for(let i=0;i<=60;i++){
-       const f=i*limit/60;
-       ctx.lineTo(128+464*f,645-58*Math.sin(Math.PI*f));
-      }
-      ctx.stroke();
-     };
-     ctx.lineWidth=5;ctx.strokeStyle='#ffffff50';line(1);
-     ctx.strokeStyle='#ffdc6b';line(u);
-     disk(128,645,8,'white');disk(592,645,8,'white');
-     disk(128+464*u,645-58*Math.sin(Math.PI*u),11,'#ffdc6b');
-     txt(rows[index-1].place,90,697,24,'white',700,false,239);
-     txt(row.place,364,697,24,'white',700,false,241);
-    }else centerText(row.place,632,44,'#ffdc6b',550);
+   if(schematic&&index){
+    // An orbit outside the globe indicates progress without inventing a map pin.
+    ctx.save();ctx.lineCap='round';
+    const angle=Math.PI*(1+t);
+    ctx.strokeStyle='#ffffff50';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(360,cy,338,Math.PI,tau);ctx.stroke();
+    ctx.strokeStyle='#ffdc6b';ctx.lineWidth=5;
+    ctx.beginPath();ctx.arc(360,cy,338,Math.PI,angle);ctx.stroke();
+    disk(360+338*Math.cos(angle),cy+338*Math.sin(angle),8,'#ffdc6b');
     ctx.restore();
    }
-   if(showKm)centerText(amount(distanceAt(last,moving?t:1)),174,49,'#ffdc6b');
+   if(showKm&&!schematic)centerText(amount(distanceAt(last,moving?t:1)),174,49,'#ffdc6b');
    if(images[index]){
     ctx.save();ctx.globalAlpha=smooth(local/.2);coverImage(images[index],46,978,180,180);ctx.restore();
    }
    const left=images[index]?250:44;
    txt(String(index+1).padStart(2,'0')+'  /  '+rows.length,left,1060,23,'#fff',700);
    txt((row.visit?'Lần '+row.visit+'/'+row.visits+' · ':'')+row.place,left,1124,43,'#fff',700,false,675-left);
-   txt(schematic?'Hành trình minh họa':moving?(current.road?'Tuyến ô tô  ·  OSRM':'Đường chim bay'):row.province,left,1168,22,'#d6e5ec',600,false,675-left);
+   txt(schematic?'Chưa xác định vị trí · Không tính km':moving?(current.road?'Tuyến ô tô  ·  OSRM':'Đường chim bay'):row.province,left,1168,22,'#d6e5ec',600,false,675-left);
   }
   if(final){
    finishScene(info,opt.subtitle,elapsed-end,showKm);
