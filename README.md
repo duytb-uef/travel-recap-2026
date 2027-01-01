@@ -11,7 +11,7 @@ Hoặc mở trực tiếp trang trên GitHub Pages sau khi bật Pages.
 Dán mỗi điểm một dòng hoặc nhập như **Hà Nội → Đà Nẵng → Hội An** rồi bấm **Tạo hành trình**. Web tra từng tên qua Photon và Open-Meteo. Kiểm tra những điểm trùng tên trước khi thêm. Mặc định, điểm đầu tiên của hành trình là nơi quay về sau mỗi điểm đến. Ví dụ A → B → C thành A → B → A → C → A. Bỏ chọn **Quay lại điểm xuất phát sau mỗi điểm đến** để nối thẳng theo thứ tự nhập. Lượt về tự động chỉ hiện trên tuyến và video. Có thể hoàn tác lần thêm vừa rồi.
 
 ## Tốc độ video
-Chọn tốc độ từ 1× đến 3× trước hoặc trong khi xem thử. Phim xuất ra dùng tốc độ vừa chọn, mặc định 1,5×. Âm thanh giữ tốc độ gốc. Nhạc ngắn tự lặp qua mọi lượt đi, lượt về và nhỏ dần ở cuối cảnh tổng kết. Giữ trang mở trong suốt quá trình xuất phim.
+Chọn tốc độ từ 1× đến 3× trước hoặc trong khi xem thử. Phim xuất ra dùng tốc độ vừa chọn, mặc định 1,5×. Âm thanh giữ tốc độ gốc. Nhạc ngắn tự lặp qua mọi lượt đi, lượt về và nhỏ dần ở cuối cảnh tổng kết. Khi nối vòng, web bỏ phần im lặng cuối tệp dài từ 0,25 giây và giữ các khoảng nghỉ giữa bài. Giữ trang mở trong suốt quá trình xuất phim.
 
 ## Địa điểm chỉ có tên
 Chọn **Chỉ dùng tên** để tạo clip mà không tra cứu địa danh. Theo mặc định, web vẫn tìm vị trí và giữ tên đã nhập nếu chưa có kết quả rõ ràng. Chặng thiếu vị trí sẽ được minh họa trong video và không cộng vào số km.

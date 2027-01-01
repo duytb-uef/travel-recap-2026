@@ -379,7 +379,39 @@
  }
  function lock(busy){mode.busy=busy;preview.disabled=busy;exp.disabled=busy||!data.length;settings.forEach(x=>x.disabled=busy);cancel.hidden=!busy;cancel.disabled=false;}
  const soundFile=byId('sound-file'),soundInfo=byId('sound-info'),removeSound=byId('sound-clear');
- let audioContext,audioBuffer,audioFile,sourceNode,volume;
+ let audioContext,audioBuffer,audioFile,sourceNode,volume,loopFrames=0,preparedBlock;
+ // Ignore a silent tail only at a repeat boundary. Preserve internal pauses.
+ function audibleFrames(buffer){
+  const threshold=10**(-55/20);
+  let end=0;
+  for(let c=0;c<buffer.numberOfChannels;c++){
+   const samples=buffer.getChannelData(c);
+   let i=buffer.length;
+   while(i>end&&Math.abs(samples[i-1])<threshold)i--;
+   end=i;
+  }
+  return end&&buffer.length-end>=buffer.sampleRate*.25
+   ?Math.min(buffer.length,end+Math.round(buffer.sampleRate*.01)):buffer.length;
+ }
+ function musicLength(){
+  return Math.min(audioBuffer.length,loopFrames||audioBuffer.length)/audioBuffer.sampleRate;
+ }
+ // Build whole repeats in memory for short films. Cap the extra allocation
+ // for long journeys and reuse that block on the Web Audio timeline.
+ function musicBlock(total){
+  const frames=loopFrames||audioBuffer.length,seconds=musicLength();
+  if(total<=seconds)return audioBuffer;
+  const copies=Math.max(1,Math.min(Math.ceil((total+1)/seconds),Math.floor(60/seconds)));
+  if(copies===1&&frames===audioBuffer.length)return audioBuffer;
+  if(preparedBlock?.length===frames*copies)return preparedBlock;
+  const block=audioContext.createBuffer(audioBuffer.numberOfChannels,frames*copies,audioBuffer.sampleRate);
+  for(let c=0;c<block.numberOfChannels;c++){
+   const out=block.getChannelData(c);
+   out.set(audioBuffer.getChannelData(c).subarray(0,frames));
+   for(let n=frames;n<out.length;n*=2)out.copyWithin(n,0,Math.min(n,out.length-n));
+  }
+  preparedBlock=block;return block;
+ }
  function stopSound(){
   if(sourceNode){sourceNode.stop();sourceNode.disconnect();sourceNode=null;}
   volume=null;
@@ -396,38 +428,41 @@
   volume.setValueAtTime(clamp(remaining/.55,0,1),now);
   if(remaining<=.55)volume.linearRampToValueAtTime(0,now+Math.max(0,remaining));
  }
- function soundNote(total){
+ function soundNote(total,at=0){
   if(!audioBuffer)return '';
-  return audioBuffer.duration<total?' · Nhạc tự lặp đến hết phim':' · Có âm thanh';
+  const length=musicLength(),loops=Math.ceil(total/length);
+  return loops>1?' · Nhạc vòng '+Math.min(loops,1+Math.floor(at/length))+'/'+loops:' · Có âm thanh';
  }
  function startSound(at,total,destination){
   stopSound();
   if(!audioBuffer||at>=total)return;
   const src=audioContext.createBufferSource();
-  src.buffer=audioBuffer;src.loop=true;src.loopStart=0;src.loopEnd=audioBuffer.duration;
+  src.buffer=musicBlock(total);src.loop=true;src.loopStart=0;src.loopEnd=src.buffer.duration;
   const gain=audioContext.createGain();
   src.connect(gain);gain.connect(destination||audioContext.destination);
   volume=gain.gain;followSound(total-at);
   src.onended=()=>gain.disconnect();
-  src.start(0,at%audioBuffer.duration);sourceNode=src;
+  src.start(0,at%musicLength());sourceNode=src;
  }
  soundFile.onchange=()=>{
-  audioBuffer=audioFile=null;
+  preparedBlock=audioBuffer=audioFile=null;
   removeSound.hidden=!soundFile.files.length;
   soundInfo.textContent=soundFile.files.length?'Đã chọn âm thanh. Bấm xem thử để nghe.':'Video sẽ không có âm thanh.';
   clearResult();
  };
  removeSound.onclick=()=>{soundFile.value='';soundFile.onchange();};
  async function readSound(file){
-  if(!file){audioBuffer=audioFile=null;return;}
+  if(!file){preparedBlock=audioBuffer=audioFile=null;return;}
   audioContext??=new AudioContext();
   await audioContext.resume();
   if(audioFile!==file){
    try{audioBuffer=await audioContext.decodeAudioData(await file.arrayBuffer());}
    catch{throw Error('Không đọc được âm thanh. Hãy chọn MP3, M4A hoặc video có tiếng');}
+   preparedBlock=null;loopFrames=audibleFrames(audioBuffer);
    audioFile=file;
   }
-  soundInfo.textContent='Âm thanh · '+audioBuffer.duration.toFixed(1)+' giây · Chỉ dùng trên máy này.';
+  soundInfo.textContent='Âm thanh · '+audioBuffer.duration.toFixed(1)+' giây'+
+   (loopFrames<audioBuffer.length?' · Tự bỏ khoảng lặng cuối khi lặp.':' · Chỉ dùng trên máy này.');
  }
  function chooseMime(sound){
   if(sound){
@@ -465,6 +500,8 @@
   transport.hidden=false;cancel.hidden=true;progress.hidden=true;
   function render(){
    draw(Math.min(length,time*rate()));scrub.value=Math.round(time/total*1000);
+   const label=description+soundNote(total,time);
+   if(status.textContent!==label)status.textContent=label;
    if(total-time<=.55)followSound(total-time);
    clock.textContent=Math.round(time)+' / '+Math.ceil(total)+'s';
    pause.textContent=playing?'Tạm dừng':time>=total?'Phát lại':'Tiếp tục';
@@ -480,7 +517,6 @@
    const position=time/total;
    speed.value=previewSpeed.value;
    total=length/rate();time=position*total;
-   status.textContent=description+soundNote(total);
    stamp=performance.now();
    if(playing)startSound(time,total);
    render();
@@ -492,7 +528,6 @@
    stamp=performance.now();render();if(playing)previewRaf=requestAnimationFrame(tick);
   };
   scrub.oninput=()=>{stopSound();playing=false;cancelAnimationFrame(previewRaf);time=+scrub.value/1000*total;render();};
-  status.textContent=description+soundNote(total);
   render();startSound(0,total);previewRaf=requestAnimationFrame(tick);
  }
  async function run(record,sample=false){
@@ -514,6 +549,7 @@
    if(mode.cancel)return;
    if(audioBuffer&&byId('sound-fit').checked)duration=Math.max(duration,(audioBuffer.duration-7.9)/rows.length);
    const length=3.7+rows.length*duration+4.2, multiplier=rate(),total=length/multiplier;
+   if(audioBuffer)musicBlock(total);
    const [images]=await Promise.all([loadImages(rows),Promise.race([ready,sleep(4500)]),Promise.race([landReady,sleep(4000)]),Promise.race([fontReady,sleep(4000)])]);if(mode.cancel)return;
    const f=pointFrame(rows);
    mode.controller=new AbortController();
@@ -543,9 +579,8 @@
    status.textContent=record?'Đang tạo video. Giữ trang mở và màn hình sáng.':'Đang xem thử…';
    if(opt.scene.warning)status.textContent+=' '+opt.scene.warning;
    let stamp=performance.now(),elapsed=0;
-   const note=soundNote(total);
    await new Promise((resolve,reject)=>{
-    let shown=-1;
+    let shown=-1,oldNote='';
     function animate(now){
      if(mode.cancel){resolve();return;}
      elapsed=advance(elapsed,(now-stamp)/1000,total,multiplier);stamp=now;
@@ -554,8 +589,9 @@
       frameAt(rows,images,f,time,duration,opt);
       if(total-elapsed<=.55)followSound(total-elapsed);
       const stage=Math.min(rows.length,Math.floor((time-3.7)/duration));
-      if(stage!==shown){
-       shown=stage;
+      const note=soundNote(total,elapsed);
+      if(stage>=0&&(stage!==shown||note!==oldNote)){
+       shown=stage;oldNote=note;
        status.textContent=(stage===rows.length?'Đang tạo cảnh kết':'Đang vẽ điểm '+(stage+1)+' / '+rows.length)+note+'. Giữ trang mở. '+opt.scene.warning;
       }
      }catch(e){reject(e);return;}
