@@ -62,6 +62,8 @@
    const angle=prev?Math.acos(clamp(dot(prev.v,v),-1,1)):0;
    stops.push({v,i,p,prev,km:6371*angle,color:byId('flight-color').value||palette[(stops.length+4)%5],path:prev?leg(prev.v,v):null});
   });
+  const slots=Orb.lanes(stops.map(s=>[s.p.lat,s.p.lng]));
+  slots.forEach((lane,i)=>{stops[i+1].lane=lane;});
   return stops;
  }
  function disk(x,y,r,color){
@@ -230,13 +232,7 @@
   ctx.fillStyle=gradient;ctx.fillRect(0,0,720,1280);
   const pos=v=>[360+R*dot(v,right),cy-R*dot(v,north),dot(v,front)];
   function along(s,v,q){
-   const xyz=pos(v);
-   if(!s.road){
-    const a=pos(s.prev.v),b=pos(s.v),dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);
-    const lift=Math.min(69,d*.17)*Math.sin(q*Math.PI)/(d||1);
-    xyz[0]+=dy*lift;xyz[1]-=dx*lift;
-   }
-   return xyz;
+   return Orb.bend(pos(v),pos(s.prev.v),pos(s.v),q,s.lane,s.road?'road':'flight');
   }
   if(elapsed<2.65){
    ctx.globalAlpha=1-smooth((elapsed-1.5)/1.15);
@@ -258,8 +254,9 @@
     }
     for(let k=0;k<s.steps.length&&s.steps[k]<limit;k++)vertex(s.trail[k],s.steps[k]);
     vertex(s.path(limit),limit);
-    ctx.strokeStyle='#07102390';ctx.lineWidth=10;ctx.stroke();
-    ctx.strokeStyle=s.color;ctx.lineWidth=s===current?6:4.5;ctx.stroke();
+    const width=s===current?6:clamp((s.road?68:145)/s.lane.count,1,4.5);
+    ctx.strokeStyle='#07102390';ctx.lineWidth=width+3;ctx.stroke();
+    ctx.strokeStyle=s.color;ctx.lineWidth=width;ctx.stroke();
    }
    for(const s of seen){
     const [x,y,z]=pos(s.v);if(z<=0||x<0||x>720||y<0||y>1280)continue;
