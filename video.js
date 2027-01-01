@@ -4,7 +4,7 @@
  const canvas=byId('video-canvas'),ctx=canvas.getContext('2d');
  const result=byId('video-result'), download=byId('video-download'), status=byId('video-status'),progress=byId('video-progress');
  const preview=byId('video-preview'),exp=byId('video-export'),cancel=byId('video-cancel');
- const settings=['sound-file','sound-fit','sound-clear','road-detail','sat-detail','flight-color','flight-km','video-title','video-subtitle','video-speed','video-res','video-photos'].map(byId);
+ const settings=['film-speed','sound-file','sound-fit','sound-clear','road-detail','sat-detail','flight-color','flight-km','video-title','video-subtitle','video-speed','video-res','video-photos'].map(byId);
  const mode={busy:false,cancel:false};
  let data=[], landRings=[], objectURL=null, landReady;
  let satellite=null;
@@ -321,7 +321,11 @@
   if(!audioBuffer||at>=total)return;
   const src=audioContext.createBufferSource();
   src.buffer=audioBuffer;src.loop=true;
-  src.connect(destination||audioContext.destination);
+  const gain=audioContext.createGain(),now=audioContext.currentTime;
+  src.connect(gain);gain.connect(destination||audioContext.destination);
+  gain.gain.setValueAtTime(1,now+Math.max(0,total-at-.55));
+  gain.gain.linearRampToValueAtTime(0,now+total-at);
+  src.onended=()=>gain.disconnect();
   src.start(0,at%audioBuffer.duration,total-at);sourceNode=src;
  }
  soundFile.onchange=()=>{
@@ -350,18 +354,22 @@
  function clearResult(){if(objectURL){result.pause();result.removeAttribute('src');result.load();URL.revokeObjectURL(objectURL);objectURL=null;}result.hidden=true;download.hidden=true;canvas.hidden=false;}
  function stopTracks(stream){stream?.getTracks().forEach(t=>t.stop());}
  const transport=byId('transport'),scrub=byId('scrub'),pause=byId('pause-film'),clock=byId('film-clock');
+ const speed=byId('film-speed'),previewSpeed=byId('preview-speed');
+ for(const option of speed.options)previewSpeed.add(option.cloneNode(true));
+ const rate=()=>Number(speed.value)||1;
  let previewRaf;
  function stopPreview(){
   stopSound();
   cancelAnimationFrame(previewRaf);
   transport.hidden=true;progress.hidden=false;
-  pause.onclick=scrub.oninput=null;
+  pause.onclick=scrub.oninput=previewSpeed.onchange=null;
  }
- function playback(draw,total){
+ function playback(draw,length){
+  let total=length/rate();previewSpeed.value=speed.value;
   let time=0,stamp=performance.now(),playing=true;
   transport.hidden=false;cancel.hidden=true;progress.hidden=true;
   function render(){
-   draw(time);scrub.value=Math.round(time/total*1000);
+   draw(Math.min(length,time*rate()));scrub.value=Math.round(time/total*1000);
    clock.textContent=Math.round(time)+' / '+Math.ceil(total)+'s';
    pause.textContent=playing?'Tạm dừng':time>=total?'Phát lại':'Tiếp tục';
   }
@@ -372,6 +380,14 @@
    try{render();}catch(e){stopPreview();status.textContent=e.message;return;}
    if(playing)previewRaf=requestAnimationFrame(tick);
   }
+  previewSpeed.onchange=()=>{
+   const position=time/total;
+   speed.value=previewSpeed.value;
+   total=length/rate();time=position*total;
+   stamp=performance.now();
+   if(playing)startSound(time,total);
+   render();
+  };
   pause.onclick=()=>{
    if(time>=total)time=0;
    playing=!playing;cancelAnimationFrame(previewRaf);
@@ -399,7 +415,7 @@
    await readSound(file);
    if(mode.cancel)return;
    if(audioBuffer&&byId('sound-fit').checked)duration=Math.max(duration,(audioBuffer.duration-7.9)/rows.length);
-   const total=3.7+rows.length*duration+4.2;
+   const length=3.7+rows.length*duration+4.2, multiplier=rate(),total=length/multiplier;
    const [images]=await Promise.all([loadImages(rows),Promise.race([ready,sleep(4500)]),Promise.race([landReady,sleep(4000)]),Promise.race([fontReady,sleep(4000)])]);if(mode.cancel)return;
    const f=pointFrame(rows);
    mode.controller=new AbortController();
@@ -414,7 +430,7 @@
     const renderFilm=byId('render-film');
     renderFilm.hidden=false;renderFilm.textContent=rows[0].sample?'Xuất phim mẫu ↓':'Xuất video ↓';
     renderFilm.onclick=()=>run(true,sample||!!rows[0].sample);
-    playback(time=>frameAt(rows,images,f,time,duration,opt),total);
+    playback(time=>frameAt(rows,images,f,time,duration,opt),length);
     return;
    }
    if(record){
@@ -430,7 +446,7 @@
    if(opt.scene.warning)status.textContent+=' '+opt.scene.warning;
    const started=performance.now(),audioStart=audioContext?.currentTime;
    await new Promise((resolve,reject)=>{
-    function animate(now){const elapsed=Math.min(total,audioBuffer?audioContext.currentTime-audioStart:(now-started)/1000);if(mode.cancel){resolve();return;}try{frameAt(rows,images,f,elapsed,duration,opt);}catch(e){reject(e);return;}progress.value=elapsed/total;if(elapsed<total) requestAnimationFrame(animate);else resolve();}
+    function animate(now){const elapsed=Math.min(total,audioBuffer?audioContext.currentTime-audioStart:(now-started)/1000);if(mode.cancel){resolve();return;}try{frameAt(rows,images,f,elapsed*multiplier,duration,opt);}catch(e){reject(e);return;}progress.value=elapsed/total;if(elapsed<total) requestAnimationFrame(animate);else resolve();}
     requestAnimationFrame(animate);
    });
    if(record&&rec){if(!mode.cancel)await sleep(120);if(rec.state!=='inactive')rec.stop();await recDone;}

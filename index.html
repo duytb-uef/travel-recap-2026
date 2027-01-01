@@ -13,8 +13,8 @@
 <script defer src="./app.js?v=trips2"></script>
 <script defer src="./earth.js"></script>
 <script defer src="./journey.js?v=orbit26"></script>
-<script defer src="./video.js?v=sound1"></script>
-<link rel='stylesheet' href='./studio.css?v=trips2'>
+<script defer src="./video.js?v=rate1"></script>
+<link rel='stylesheet' href='./studio.css?v=rate1'>
 <script defer src="./schedule-parser.js?v=trips2"></script>
 <script defer src="./schedule.js?v=trips2"></script></head>
 <body>
@@ -32,10 +32,14 @@
    <details id="audio-settings">
     <summary>Âm thanh cho video</summary>
     <label>Chọn video hoặc tệp âm thanh<input type="file" id="sound-file" accept="video/*,audio/*,.m4a"></label>
-    <p id="sound-info" role="status">Âm thanh được xử lý trên máy. Nếu ngắn hơn phim, âm thanh sẽ lặp lại.</p>
-    <label class="check-label"><input type="checkbox" id="sound-fit" checked> Kéo dài phim để phát hết âm thanh</label>
+    <p id="sound-info" role="status">Âm thanh được xử lý trên máy. Âm thanh giữ tốc độ gốc, lặp lại hoặc cắt theo thời lượng phim.</p>
+    <label class="check-label"><input type="checkbox" id="sound-fit"> Khớp thời lượng với âm thanh ở tốc độ 1×</label>
     <button type="button" class="outline" id="sound-clear" hidden>Bỏ âm thanh</button>
    </details>
+   <div class="speed-panel">
+    <label for="film-speed">Tốc độ video</label>
+    <select id="film-speed"><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5" selected>1,5×</option><option value="2">2×</option><option value="3">3×</option></select>
+   </div>
    <section hidden id="linked-demo">
     <strong>Mẫu khứ hồi</strong>
     <p id="demo-route"></p>
@@ -112,7 +116,7 @@
  </div>
  <dialog id="screen"><button type="button" id="close-screen" aria-label="Đóng">×</button>      <div class="video-frame"><canvas id="video-canvas" width="720" height="1280" aria-label="Bản xem trước video dọc"></canvas><video id="video-result" playsinline controls hidden></video></div>
 
- <div id="transport" hidden><button id="pause-film">Tạm dừng</button><input id="scrub" type="range" aria-label="Tua phim" min="0" max="1000" value="0"><span id="film-clock"></span></div>
+ <div id="transport" hidden><button id="pause-film">Tạm dừng</button><input id="scrub" type="range" aria-label="Tua phim" min="0" max="1000" value="0"><select aria-label="Tốc độ xem và xuất" id="preview-speed"></select><span id="film-clock"></span></div>
  <div id="play-actions"></div><button id="render-film" class="pill" hidden>Xuất video ↓</button></dialog>
  <details id="backup"><summary>Bản nháp trên trình duyệt và sao lưu</summary><p>Địa điểm và ảnh được lưu trên trình duyệt này. Chỉ chia sẻ tệp JSON nếu bạn muốn công khai dữ liệu trong đó.</p><div class="form-actions"><button type="button" class="outline" id="export-data">Xuất trips.json ↓</button><label class="outline import-label">Nhập bản sao JSON<input type="file" id="import-data" accept=".json,application/json"></label></div>
 </details>

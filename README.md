@@ -10,6 +10,9 @@ Hoặc mở trực tiếp trang trên GitHub Pages sau khi bật Pages.
 ## Dán địa điểm
 Dán mỗi điểm một dòng hoặc nhập như **Hà Nội → Đà Nẵng → Hội An** rồi bấm **Tạo hành trình**. Web tra từng tên qua Photon và Open-Meteo. Kiểm tra những điểm trùng tên trước khi thêm. Mặc định, điểm đầu tiên của hành trình là nơi quay về sau mỗi điểm đến. Ví dụ A → B → C thành A → B → A → C → A. Bỏ chọn **Quay lại điểm xuất phát sau mỗi điểm đến** để nối thẳng theo thứ tự nhập. Lượt về tự động chỉ hiện trên tuyến và video. Có thể hoàn tác lần thêm vừa rồi.
 
+## Tốc độ video
+Chọn tốc độ từ 1× đến 3× trước hoặc trong khi xem thử. Phim xuất ra dùng tốc độ vừa chọn, mặc định 1,5×. Âm thanh giữ tốc độ gốc và nhỏ dần khi kết thúc.
+
 ## Số lần đi
 Mỗi điểm đến mặc định đi một lần. Nhập số từ 1 đến 999 trong ô **Số lần đi**, hoặc dán **Hà Nội → Đà Nẵng x3 → Huế**. Có thể sửa bằng cách bấm vào tên điểm trên tuyến. Khi tắt tự về, các lượt lặp xuất phát từ điểm liền trước. Mỗi địa điểm chỉ lưu một mục cho các lượt lặp đó.
 
