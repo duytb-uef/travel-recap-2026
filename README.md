@@ -36,7 +36,7 @@ Tra địa danh qua [Photon](https://photon.komoot.io/) với dữ liệu © Ope
 - Địa cầu và video dùng chung danh sách địa điểm. Trang chính đọc bản nháp trên trình duyệt. Mở ?public=1 để chỉ xem dữ liệu công khai.
 - Chọn tiêu đề, phụ đề, nhịp chuyển cảnh, độ phân giải 720p hoặc 1080p và có/không hiện ảnh.
 - Bấm Xem thử để xem hoạt ảnh; bấm Tạo video để ghi khung hình Canvas. Giữ trang mở tới khi hoàn tất.
-- Chọn Lưu video. Trang ưu tiên MP4 nếu trình duyệt hỗ trợ ghi MP4, nếu không sẽ dùng WebM. Video không có âm thanh; có thể thêm nhạc mà bạn có quyền sử dụng sau khi lưu.
+- Chọn Lưu video. Trang ưu tiên MP4 nếu trình duyệt hỗ trợ ghi MP4, nếu không sẽ dùng WebM. Mở **Âm thanh cho video** để chọn tệp âm thanh hoặc video trên máy. Âm thanh sẽ phát khi xem thử và được ghép vào phim khi xuất. Tệp chỉ dùng trong phiên hiện tại.
 - Bấm **Xem thử mẫu** khi chưa có dữ liệu để xem địa cầu xoay. Các điểm mẫu chỉ dùng để minh họa và không được lưu vào nhật ký.
 - Chọn ít nhất hai vị trí khác nhau trên bản đồ. Địa cầu nối các điểm có tọa độ bằng đường cong theo thứ tự thêm. Tuyến đường chỉ mang tính minh họa. Những điểm chưa có tọa độ vẫn xuất hiện bằng tên và ảnh.
 - Ảnh nền `earth.jpg` từ [NASA Earth Observatory, Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/), tháng 7 năm 2004, 5400 × 2700. Trình duyệt thiếu WebGL 2 hoặc không tải được ảnh sẽ dùng bản đồ vector Natural Earth từ [world-atlas](https://github.com/topojson/world-atlas).

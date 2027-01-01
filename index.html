@@ -13,7 +13,7 @@
 <script defer src="./app.js?v=trips2"></script>
 <script defer src="./earth.js"></script>
 <script defer src="./journey.js?v=orbit26"></script>
-<script defer src="./video.js?v=preview4"></script>
+<script defer src="./video.js?v=sound1"></script>
 <link rel='stylesheet' href='./studio.css?v=trips2'>
 <script defer src="./schedule-parser.js?v=trips2"></script>
 <script defer src="./schedule.js?v=trips2"></script></head>
@@ -29,6 +29,13 @@
  <h1>Địa cầu <em>của tôi.</em></h1>
  <div class="workbench">
   <div class="planner">
+   <details id="audio-settings">
+    <summary>Âm thanh cho video</summary>
+    <label>Chọn video hoặc tệp âm thanh<input type="file" id="sound-file" accept="video/*,audio/*,.m4a"></label>
+    <p id="sound-info" role="status">Âm thanh được xử lý trên máy. Nếu ngắn hơn phim, âm thanh sẽ lặp lại.</p>
+    <label class="check-label"><input type="checkbox" id="sound-fit" checked> Kéo dài phim để phát hết âm thanh</label>
+    <button type="button" class="outline" id="sound-clear" hidden>Bỏ âm thanh</button>
+   </details>
    <section hidden id="linked-demo">
     <strong>Mẫu khứ hồi</strong>
     <p id="demo-route"></p>

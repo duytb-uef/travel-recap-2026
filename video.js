@@ -4,7 +4,7 @@
  const canvas=byId('video-canvas'),ctx=canvas.getContext('2d');
  const result=byId('video-result'), download=byId('video-download'), status=byId('video-status'),progress=byId('video-progress');
  const preview=byId('video-preview'),exp=byId('video-export'),cancel=byId('video-cancel');
- const settings=['road-detail','sat-detail','flight-color','flight-km','video-title','video-subtitle','video-speed','video-res','video-photos'].map(byId);
+ const settings=['sound-file','sound-fit','sound-clear','road-detail','sat-detail','flight-color','flight-km','video-title','video-subtitle','video-speed','video-res','video-photos'].map(byId);
  const mode={busy:false,cancel:false};
  let data=[], landRings=[], objectURL=null, landReady;
  let satellite=null;
@@ -311,12 +311,48 @@
   ctx.fillStyle='#ffffff40';ctx.fillRect(38,1252,644,4);ctx.fillStyle='#ffda6a';ctx.fillRect(38,1252,644*clamp(elapsed/(end+outro),0,1),4);
  }
  function lock(busy){mode.busy=busy;preview.disabled=busy;exp.disabled=busy||!data.length;settings.forEach(x=>x.disabled=busy);cancel.hidden=!busy;cancel.disabled=false;}
- function chooseMime(){if(!globalThis.MediaRecorder||!canvas.captureStream)return null;return ['video/mp4;codecs=avc1.42001f','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))??'';}
+ const soundFile=byId('sound-file'),soundInfo=byId('sound-info'),removeSound=byId('sound-clear');
+ let audioContext,audioBuffer,audioFile,sourceNode;
+ function stopSound(){
+  if(sourceNode){sourceNode.stop();sourceNode.disconnect();sourceNode=null;}
+ }
+ function startSound(at,total,destination){
+  stopSound();
+  if(!audioBuffer||at>=total)return;
+  const src=audioContext.createBufferSource();
+  src.buffer=audioBuffer;src.loop=true;
+  src.connect(destination||audioContext.destination);
+  src.start(0,at%audioBuffer.duration,total-at);sourceNode=src;
+ }
+ soundFile.onchange=()=>{
+  audioBuffer=audioFile=null;
+  removeSound.hidden=!soundFile.files.length;
+  soundInfo.textContent=soundFile.files.length?'Đã chọn âm thanh. Bấm xem thử để nghe.':'Video sẽ không có âm thanh.';
+  clearResult();
+ };
+ removeSound.onclick=()=>{soundFile.value='';soundFile.onchange();};
+ async function readSound(file){
+  if(!file){audioBuffer=audioFile=null;return;}
+  audioContext??=new AudioContext();
+  await audioContext.resume();
+  if(audioFile!==file){
+   try{audioBuffer=await audioContext.decodeAudioData(await file.arrayBuffer());}
+   catch{throw Error('Không đọc được âm thanh. Hãy chọn MP3, M4A hoặc video có tiếng');}
+   audioFile=file;
+  }
+  soundInfo.textContent='Âm thanh · '+audioBuffer.duration.toFixed(1)+' giây · Chỉ dùng trên máy này.';
+ }
+ function chooseMime(sound){
+  if(sound){
+   if(!globalThis.MediaRecorder||!canvas.captureStream)return null;
+   return ['video/mp4;codecs=avc1.42001f,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))??'';
+  }if(!globalThis.MediaRecorder||!canvas.captureStream)return null;return ['video/mp4;codecs=avc1.42001f','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))??'';}
  function clearResult(){if(objectURL){result.pause();result.removeAttribute('src');result.load();URL.revokeObjectURL(objectURL);objectURL=null;}result.hidden=true;download.hidden=true;canvas.hidden=false;}
  function stopTracks(stream){stream?.getTracks().forEach(t=>t.stop());}
  const transport=byId('transport'),scrub=byId('scrub'),pause=byId('pause-film'),clock=byId('film-clock');
  let previewRaf;
  function stopPreview(){
+  stopSound();
   cancelAnimationFrame(previewRaf);
   transport.hidden=true;progress.hidden=false;
   pause.onclick=scrub.oninput=null;
@@ -339,25 +375,31 @@
   pause.onclick=()=>{
    if(time>=total)time=0;
    playing=!playing;cancelAnimationFrame(previewRaf);
+   if(playing)startSound(time,total);else stopSound();
    stamp=performance.now();render();if(playing)previewRaf=requestAnimationFrame(tick);
   };
-  scrub.oninput=()=>{playing=false;cancelAnimationFrame(previewRaf);time=+scrub.value/1000*total;render();};
-  render();previewRaf=requestAnimationFrame(tick);
+  scrub.oninput=()=>{stopSound();playing=false;cancelAnimationFrame(previewRaf);time=+scrub.value/1000*total;render();};
+  render();startSound(0,total);previewRaf=requestAnimationFrame(tick);
  }
  async function run(record,sample=false){
   if(mode.busy)return;const rows=Array.isArray(sample)?sample:(sample||(!record&&!data.length)?demo:entries());if(!rows.length){status.textContent='Chưa có địa điểm. Thêm địa điểm rồi thử lại.';return;}
-  const mime=record?chooseMime():null;if(record&&mime===null){status.textContent='Trình duyệt này chưa hỗ trợ quay Canvas. Hãy thử Safari hoặc Chrome phiên bản mới trên máy tính.';return;}
+  const file=soundFile.files[0];
+  const mime=record?chooseMime(file):null;if(record&&mime===null){status.textContent='Trình duyệt này chưa hỗ trợ quay Canvas. Hãy thử Safari hoặc Chrome phiên bản mới trên máy tính.';return;}
   let stream=null,rec=null,chunks=[],recDone=null;
   byId('render-film').hidden=true;stopPreview();const dialog=byId('screen');
   if(!dialog.open)dialog.showModal();
   byId('play-actions').append(cancel,progress,status,download);
   const res=Number(byId('video-res').value)||720;
   canvas.width=res;canvas.height=Math.round(res*16/9);
-  const duration=Number(byId('video-speed').value)||2.6;
+  let duration=Number(byId('video-speed').value)||2.6;
   const opt=Array.isArray(sample)?{title:rows[0].place+' ↔ '+rows[1].place,subtitle:rows[0].province+' ↔ '+rows[1].province}:{title:byId('video-title').value||'2026 đi đâu rồi?',subtitle:byId('video-subtitle').value};
-  const total=3.7+rows.length*duration+4.2;
+
   mode.cancel=false;lock(true);clearResult();progress.value=0;status.textContent='Đang chuẩn bị bản đồ và ảnh…';
   try{
+   await readSound(file);
+   if(mode.cancel)return;
+   if(audioBuffer&&byId('sound-fit').checked)duration=Math.max(duration,(audioBuffer.duration-7.9)/rows.length);
+   const total=3.7+rows.length*duration+4.2;
    const [images]=await Promise.all([loadImages(rows),Promise.race([ready,sleep(4500)]),Promise.race([landReady,sleep(4000)]),Promise.race([fontReady,sleep(4000)])]);if(mode.cancel)return;
    const f=pointFrame(rows);
    mode.controller=new AbortController();
@@ -377,16 +419,18 @@
    }
    if(record){
     stream=canvas.captureStream(30);
+    const mix=audioBuffer?audioContext.createMediaStreamDestination():null;
+    if(mix)stream.addTrack(mix.stream.getAudioTracks()[0]);
     rec=new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:res===1080?6000000:3500000});
     rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
     recDone=new Promise((resolve,reject)=>{rec.onstop=resolve;rec.onerror=e=>reject(e.error||Error('Không ghi được video'));});
-    rec.start();
+    rec.start();if(mix)startSound(0,total,mix);
    }
    status.textContent=record?'Đang tạo video. Giữ trang mở và màn hình sáng.':'Đang xem thử…';
    if(opt.scene.warning)status.textContent+=' '+opt.scene.warning;
-   const started=performance.now();
+   const started=performance.now(),audioStart=audioContext?.currentTime;
    await new Promise((resolve,reject)=>{
-    function animate(now){const elapsed=Math.min(total,(now-started)/1000);if(mode.cancel){resolve();return;}try{frameAt(rows,images,f,elapsed,duration,opt);}catch(e){reject(e);return;}progress.value=elapsed/total;if(elapsed<total) requestAnimationFrame(animate);else resolve();}
+    function animate(now){const elapsed=Math.min(total,audioBuffer?audioContext.currentTime-audioStart:(now-started)/1000);if(mode.cancel){resolve();return;}try{frameAt(rows,images,f,elapsed,duration,opt);}catch(e){reject(e);return;}progress.value=elapsed/total;if(elapsed<total) requestAnimationFrame(animate);else resolve();}
     requestAnimationFrame(animate);
    });
    if(record&&rec){if(!mode.cancel)await sleep(120);if(rec.state!=='inactive')rec.stop();await recDone;}
@@ -397,11 +441,11 @@
     const blob=new Blob(chunks,{type});
     objectURL=URL.createObjectURL(blob);result.src=objectURL;result.hidden=false;canvas.hidden=true;
     download.href=objectURL;download.download=(rows[0].sample?'duy-demo-2026.':'duy-travel-2026.')+(type.includes('mp4')?'mp4':'webm');download.hidden=false;
-    status.textContent='Video đã tạo xong ('+(type.includes('mp4')?'MP4':'WebM')+'). Xem lại và bấm Lưu video. Video không có nhạc.';
+    status.textContent='Video đã tạo xong ('+(type.includes('mp4')?'MP4':'WebM')+'). Xem lại và bấm Lưu video. '+(audioBuffer?'Đã ghép âm thanh.':'Video không có âm thanh.');
    }
    if(opt.scene.warning)status.textContent+=' '+opt.scene.warning;
   }catch(e){status.textContent='Chưa tạo được video: '+(e.message||'Lỗi ghi hình')+'. Thử độ phân giải 720p hoặc trình duyệt khác.';}
-  finally{if(rec&&rec.state!=='inactive')rec.stop();stopTracks(stream);lock(false);if(mode.cancel)drawCover();}
+  finally{if(record)stopSound();if(rec&&rec.state!=='inactive')rec.stop();stopTracks(stream);lock(false);if(mode.cancel)drawCover();}
  }
  const screenDialog=byId('screen');
  byId('close-screen').onclick=()=>screenDialog.close();
