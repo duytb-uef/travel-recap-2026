@@ -516,11 +516,13 @@
   soundInfo.textContent='Âm thanh · '+audioBuffer.duration.toFixed(1)+' giây'+
    (loopFrames<audioBuffer.length?' · Tự bỏ khoảng lặng cuối khi lặp.':' · Chỉ dùng trên máy này.');
  }
+ const videoBitrate=width=>width>=1080?14_000_000:6_000_000;
  function chooseMime(sound){
+  const avc=canvas.width>=1080?'avc1.420028':'avc1.42001f';
   if(sound){
    if(!globalThis.MediaRecorder||!canvas.captureStream)return null;
-   return ['video/mp4;codecs=avc1.42001f,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))??'';
-  }if(!globalThis.MediaRecorder||!canvas.captureStream)return null;return ['video/mp4;codecs=avc1.42001f','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))??'';}
+   return ['video/mp4;codecs='+avc+',mp4a.40.2','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))??'';
+  }if(!globalThis.MediaRecorder||!canvas.captureStream)return null;return ['video/mp4;codecs='+avc,'video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))??'';}
  function clearResult(){if(objectURL){result.pause();result.removeAttribute('src');result.load();URL.revokeObjectURL(objectURL);objectURL=null;}result.hidden=true;download.hidden=true;canvas.hidden=false;}
  function stopTracks(stream){stream?.getTracks().forEach(t=>t.stop());}
  const transport=byId('transport'),scrub=byId('scrub'),pause=byId('pause-film'),clock=byId('film-clock');
@@ -586,7 +588,7 @@
  // affects export time, never the number of frames or the soundtrack clock.
  async function encodeFilm(lib,total,draw){
   const fps=30,frames=Math.ceil(total*fps),{width,height}=canvas;
-  const bitrate=width>=1080?6000000:3500000;
+  const bitrate=videoBitrate(width);
   const sampleRate=48000;
   if(!await lib.canEncodeVideo('avc',{width,height,bitrate}))return null;
   if(audioBuffer&&!await lib.canEncodeAudio('aac',{numberOfChannels:2,sampleRate,bitrate:128000}))return null;
@@ -665,13 +667,14 @@
  async function run(record,sample=false){
   if(mode.busy)return;const rows=Array.isArray(sample)?sample:(sample||(!record&&!data.length)?demo:entries());if(!rows.length){status.textContent='Chưa có địa điểm. Thêm địa điểm rồi thử lại.';return;}
   const file=soundFile.files[0];
-  const mime=record?chooseMime(file):null;
   let stream=null,rec=null,chunks=[],recDone=null;
   byId('render-film').hidden=true;stopPreview();const dialog=byId('screen');
   if(!dialog.open)dialog.showModal();
   byId('play-actions').append(cancel,progress,status,download);
-  const res=Number(byId('video-res').value)||720;
+  const res=Number(byId('video-res').value)||1080;
   canvas.width=res;canvas.height=Math.round(res*16/9);
+  ctx.imageSmoothingQuality='high';
+  const mime=record?chooseMime(file):null;
   let duration=Number(byId('video-speed').value)||2.6;
   const opt=Array.isArray(sample)?{title:rows[0].place+' ↔ '+rows[1].place,subtitle:rows[0].province+' ↔ '+rows[1].province}:{title:byId('video-title').value||'2026 đi đâu rồi?',subtitle:byId('video-subtitle').value};
 
@@ -687,7 +690,7 @@
    mode.controller=new AbortController();
    const timeout=setTimeout(()=>mode.controller.abort(),15000);
    try{
-    opt.scene=plan(f,await window.prepareJourney(f,rows[0].sample||byId('road-detail').checked,rows[0].sample||byId('sat-detail').checked,mode.controller.signal,s=>status.textContent=s),rows);
+    opt.scene=plan(f,await window.prepareJourney(f,rows[0].sample||byId('road-detail').checked,rows[0].sample||byId('sat-detail').checked,mode.controller.signal,s=>status.textContent=s,res),rows);
    }finally{clearTimeout(timeout);}
    if(mode.cancel)return;
    frameAt(rows,images,f,0,duration,opt);
@@ -724,7 +727,7 @@
     const track=stream.getVideoTracks()[0];
     const mix=audioBuffer?audioContext.createMediaStreamDestination():null;
     if(mix)stream.addTrack(mix.stream.getAudioTracks()[0]);
-    const options={...(mime?{mimeType:mime}:{}),videoBitsPerSecond:res===1080?6000000:3500000};
+    const options={...(mime?{mimeType:mime}:{}),videoBitsPerSecond:videoBitrate(res)};
     // Discard the startup recording. Some encoders stall the first frame
     // for over a second while audio keeps recording normally.
     status.textContent='Đang khởi động bộ ghi hình…';

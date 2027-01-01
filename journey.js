@@ -1,6 +1,6 @@
 'use strict';
 // One timeline. Public demo points and explicitly enabled street legs use OSRM.
-window.prepareJourney=async function(stops,roads,detail,signal,report){
+window.prepareJourney=async function(stops,roads,detail,signal,report,res=720){
  const rad=Math.PI/180,merc=lat=>Math.asinh(Math.tan(lat*rad));
  const cache=window.journeyCache??=new Map();
  async function read(url,photo=false){
@@ -84,7 +84,8 @@ window.prepareJourney=async function(stops,roads,detail,signal,report){
   }
   async function load(){
    while(areas.length&&!signal.aborted){
-    const {x,y,half,size}=areas.shift();
+    const {x,y,half,size:baseSize}=areas.shift();
+    const size=res>=1080?2048:baseSize;
     const step=half/8,cx=Math.round(x/step)*step,cy=Math.round(y/step)*step;
     const box=[cx-half,cy-half,cx+half,cy+half].map(n=>Math.round(n*6378137));
     const url='https://tiles.maps.eox.at/wms?service=WMS&request=GetMap&version=1.1.1&layers=s2cloudless_3857&styles=&format=image/jpeg&srs=EPSG:3857&bbox='+box.join(',')+'&width='+size+'&height='+size;

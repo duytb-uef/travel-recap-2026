@@ -40,7 +40,7 @@ Tra địa danh qua [Photon](https://photon.komoot.io/) với dữ liệu © Ope
 
 ## Tạo video tổng kết dọc 9:16
 - Địa cầu và video dùng chung danh sách địa điểm. Trang chính đọc bản nháp trên trình duyệt. Mở ?public=1 để chỉ xem dữ liệu công khai.
-- Chọn tiêu đề, phụ đề, nhịp chuyển cảnh, độ phân giải 720p hoặc 1080p và có/không hiện ảnh.
+- Chọn tiêu đề, phụ đề, nhịp chuyển cảnh, độ phân giải 1080p (mặc định, 14 Mbps) hoặc 720p (6 Mbps, tệp nhẹ hơn) và có/không hiện ảnh.
 - Bấm Xem thử để xem hoạt ảnh; bấm Tạo video để ghi khung hình Canvas. Giữ trang mở tới khi hoàn tất.
 - Chọn Lưu video. Trang ưu tiên MP4 nếu trình duyệt hỗ trợ ghi MP4, nếu không sẽ dùng WebM. Mở **Âm thanh cho video** để chọn tệp âm thanh hoặc video trên máy. Âm thanh sẽ phát khi xem thử và được ghép vào phim khi xuất. Tệp chỉ dùng trong phiên hiện tại.
 - Bấm **Xem thử mẫu** khi chưa có dữ liệu để xem địa cầu xoay. Các điểm mẫu chỉ dùng để minh họa và không được lưu vào nhật ký.
