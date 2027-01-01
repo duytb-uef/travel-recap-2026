@@ -8,7 +8,7 @@ Chạy `python -m http.server 8000` tại thư mục này, truy cập http://loc
 Hoặc mở trực tiếp trang trên GitHub Pages sau khi bật Pages.
 
 ## Dán địa điểm
-Dán mỗi điểm một dòng hoặc nhập như **Hà Nội → Đà Nẵng → Hội An** rồi bấm **Tạo hành trình**. Web tra từng tên qua Photon và Open-Meteo. Kiểm tra những điểm trùng tên trước khi thêm. Mặc định, điểm đầu tiên của hành trình là nơi quay về sau mỗi điểm đến. Ví dụ A → B → C thành A → B → A → C → A. Bỏ chọn **Về điểm xuất phát** để nối thẳng theo thứ tự nhập. Lượt về tự động chỉ hiện trên tuyến và video. Có thể hoàn tác lần thêm vừa rồi.
+Dán mỗi điểm một dòng hoặc nhập như **Hà Nội → Đà Nẵng → Hội An** rồi bấm **Tạo hành trình**. Web tra từng tên qua Photon và Open-Meteo. Kiểm tra những điểm trùng tên trước khi thêm. Mặc định, điểm đầu tiên của hành trình là nơi quay về sau mỗi điểm đến. Ví dụ A → B → C thành A → B → A → C → A. Bỏ chọn **Quay lại điểm xuất phát sau mỗi điểm đến** để nối thẳng theo thứ tự nhập. Lượt về tự động chỉ hiện trên tuyến và video. Có thể hoàn tác lần thêm vừa rồi.
 
 ## Số lần đi
 Mỗi điểm đến mặc định đi một lần. Nhập số từ 1 đến 999 trong ô **Số lần đi**, hoặc dán **Hà Nội → Đà Nẵng x3 → Huế**. Có thể sửa bằng cách bấm vào tên điểm trên tuyến. Khi tắt tự về, các lượt lặp xuất phát từ điểm liền trước. Mỗi địa điểm chỉ lưu một mục cho các lượt lặp đó.

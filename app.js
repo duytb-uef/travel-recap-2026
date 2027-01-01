@@ -3,7 +3,7 @@ const $ = s => document.querySelector(s);
 const editMode = !new URLSearchParams(location.search).has('public');
 const form = $('#trip-form');
 const fields = form.elements;
-const categories = ['Khám phá','Ăn uống','Công việc','Kỷ niệm','Khác'];
+const categories = ['Khám phá','Đi chơi','Ăn uống','Công việc','Kỷ niệm','Khác'];
 const text = (tag, value, cls) => {const el = document.createElement(tag); if(cls) el.className=cls; el.textContent=value; return el;};
 const uid = () => globalThis.crypto?.randomUUID?.() || 'trip-'+Date.now()+'-'+Math.random().toString(16).slice(2);
 let trips=[], photos=[], map, pendingPin, dbPromise;
@@ -96,7 +96,7 @@ function renderMap(filtered){
  const list=$('#route-list');list.replaceChildren();
  if(!trips.length)list.textContent='Thêm hai địa điểm để nối đường bay.';
  for(const [i,t] of route.entries()){
-  const b=button((i+1)+'. '+(t.returning?'↩ Về ':'')+t.place+(t.visit?' · lần '+t.visit+'/'+t.visits:'')+(hasCoord(t)?'':' · thiếu tọa độ'),()=>{
+  const b=button((i+1)+'. '+(t.returning?'↩ ':'')+t.place+(t.visit?' · lần '+t.visit+'/'+t.visits:'')+(hasCoord(t)?'':' · thiếu tọa độ'),()=>{
    if(editMode)editTrip(trips.find(p=>p.id===t.id));if(hasCoord(t))map.set([t.lat,t.lng],1);
   });
   if(t.returning)b.className='return-stop';
@@ -111,7 +111,6 @@ function updateVisitField(){
 function render(){
  updateVisitField();
  route=buildRoute(trips,roundTrip.checked);
- $('#return-label').textContent='Về '+(trips[0]?.place||'điểm xuất phát')+' sau mỗi điểm đến';
  $('#count-trips').textContent=trips.length;
  $('#count-provinces').textContent=new Set(trips.map(t=>normalize(t.province))).size;
  $('#count-legs').textContent=Math.max(0,route.filter(hasCoord).length-1);

@@ -294,7 +294,7 @@
    }
    const left=images[index]?250:44;
    txt(String(index+1).padStart(2,'0')+'  /  '+rows.length,left,1060,23,'#fff',700);
-   txt((row.visit?'Lần '+row.visit+'/'+row.visits+' · ':'')+(row.returning?'Về ':'')+row.place,left,1124,43,'#fff',700,false,675-left);
+   txt((row.visit?'Lần '+row.visit+'/'+row.visits+' · ':'')+row.place,left,1124,43,'#fff',700,false,675-left);
    txt(moving?(current.road?'Tuyến ô tô  ·  OSRM':'Đường chim bay'):row.province,left,1168,22,'#d6e5ec',600,false,675-left);
   }
   if(final){

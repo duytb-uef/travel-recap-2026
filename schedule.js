@@ -32,7 +32,7 @@
   let message=count+' điểm';
   if(urls)message+=' · '+urls+' link cần thay bằng tên hoặc link đầy đủ.';
   else if(missing)message+=' · Cần kiểm tra '+missing+' điểm bên dưới.';
-  else if(count)message+=roundTrip.checked?' · Về '+(trips[0]?.place||'điểm đầu')+' sau mỗi điểm đến.':' · Nối theo thứ tự bên dưới.';
+  else if(count)message+=roundTrip.checked?' · Quay lại điểm xuất phát sau mỗi điểm đến.':' · Nối theo thứ tự bên dưới.';
   show(message);
   make.textContent=rows.some(r=>r.hits&&!r.hits.length)?'Thử tìm lại →':rows.some(r=>r.hits)?'Thêm '+count+' điểm →':'Tạo hành trình →';
   make.disabled=!ready||!count||!!controller||saving;
