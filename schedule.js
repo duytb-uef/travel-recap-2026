@@ -3,7 +3,7 @@
  if(!editMode)return;
  const bulk=$('#bulk'),paste=$('#schedule'),split=$('#split-style'),info=$('#bulk-info'),review=$('#review');
  const make=$('#make-route'),cancel=$('#cancel-route'),undo=$('#undo-route'),example=$('#example');
- let rows=[],controller=null,ready=!form.inert,undoIds=[],lastInput='',saving=false;
+ let rows=[],controller=null,ready=!form.inert,undoIds=[],lastInput='',lastRows=[],saving=false;
  const compact=s=>normalize(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  const show=s=>{info.textContent=s;};
  function mode(isBulk){
@@ -59,6 +59,15 @@
    }
    if(row.index<0)div.classList.add('issue');
    div.append(inner);
+   if(i||trips.length){
+    const label=text('label','Số lần đi','visit-count');
+    const input=document.createElement('input');
+    Object.assign(input,{type:'number',min:'1',max:'999',step:'1',inputMode:'numeric',placeholder:'1',value:row.visits??1});
+    input.setAttribute('aria-label','Số lần đi · '+title);
+    input.oninput=()=>{row.visits=input.value;};
+    input.onblur=()=>{if(input.value===''&&!input.validity.badInput)input.value='1';};
+    label.append(input);div.append(label);
+   }else div.append(text('span','Xuất phát'));
    if(row.hits){
     const remove=button('×',()=>{
      rows.splice(i,1);list();summary();
@@ -70,11 +79,17 @@
  }
  function parse(){
   if(controller||saving)return;
+  const previous=rows.slice();
   review.replaceChildren();rows=[];make.disabled=true;
   make.textContent='Tạo hành trình →';
   if(!paste.value.trim()){show('');return;}
   try{
    rows=parseSchedule(paste.value,split.value==='comma');
+   for(const row of rows){
+    const index=previous.findIndex(p=>p.q===row.q&&p.suffix===row.visits);
+    row.suffix=row.visits;
+    if(index>=0)row.visits=previous.splice(index,1)[0].visits;
+   }
    if(!rows.length)throw Error('Chưa có tên địa điểm.');
    list();summary();
   }catch(e){rows=[];show(e.message);}
@@ -129,6 +144,7 @@
  }
  make.onclick=async()=>{
   if(!rows.length||controller||saving||!ready)return;
+  for(const input of review.querySelectorAll('input'))if(!input.reportValidity())return;
   controller=new AbortController();busy(true);
   try{
    const signal=controller.signal;
@@ -137,12 +153,12 @@
    if(rows.some(r=>!r.hits?.[r.index])){
     list();summary();review.querySelector('.issue')?.scrollIntoView({block:'nearest'});return;
    }
-   const added=rows.map(row=>{
+   const added=rows.map((row,i)=>{
     const p=row.hits[row.index];
-    return cleanTrip({place:p.name,province:p.province||p.name,lat:p.lat,lng:p.lng});
+    return cleanTrip({place:p.name,province:p.province||p.name,lat:p.lat,lng:p.lng,visits:i||trips.length?row.visits:1});
    });
    saving=true;cancel.hidden=true;
-   trips=trips.concat(added);undoIds=added.map(t=>t.id);lastInput=paste.value;
+   trips=trips.concat(added);undoIds=added.map(t=>t.id);lastInput=paste.value;lastRows=rows;
    $('#search').value=$('#category-filter').value='';
    render();
    const saved=await saveDraft();
@@ -159,7 +175,7 @@
   try{
    if(undoIds.includes(fields.id.value))resetForm();
    trips=trips.filter(t=>!undoIds.includes(t.id));undoIds=[];undo.hidden=true;
-   render();const saved=await saveDraft();if(!paste.value)paste.value=lastInput;
+   render();const saved=await saveDraft();if(!paste.value){paste.value=lastInput;rows=lastRows;}
    saving=false;busy(false);parse();
    show(saved?'Đã hoàn tác lần thêm vừa rồi.':'Chưa thể lưu thay đổi. Hãy sao lưu JSON.');
   }finally{saving=false;busy(false);}

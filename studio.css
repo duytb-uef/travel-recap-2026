@@ -90,3 +90,8 @@
 #studio .return-mode{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:650;margin-bottom:14px;overflow-wrap:anywhere}
 .return-mode input{accent-color:#154a41;width:18px;height:18px;flex:none}
 #route-list .return-stop{color:#256055;background:#eef6f1;padding:5px 11px;border:none}
+
+#studio #visit-label{flex:0 0 94px}
+#studio #visit-label[hidden]{display:none}
+#studio .stop-check .visit-count{flex:0 0 74px;margin:0;gap:3px;font-size:11px}
+#studio .visit-count input{padding:6px;font-size:16px}

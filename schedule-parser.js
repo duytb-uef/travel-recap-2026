@@ -13,7 +13,12 @@ function parseSchedule(input,comma=false){
      .replace(/^(?:📍|[-•*])\s*/u,'').trim();
     if(!q)continue;
     if(q.length>2048||(!/^https?:\/\//i.test(q)&&q.length>180))throw Error('Dòng quá dài. Hãy tách mỗi địa điểm thành một dòng.');
-    rows.push({q});
+    const suffix=q.match(/\s+(?:[x×]\s*(\d+)|(\d+)\s*lần)$/iu);
+    if(suffix){
+     const visits=Number(suffix[1]||suffix[2]);
+     if(visits<1||visits>999)throw Error('Số lần đi phải từ 1 đến 999.');
+     rows.push({q:q.slice(0,suffix.index).trim(),visits});
+    }else rows.push({q});
    }
   }
  }
