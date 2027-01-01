@@ -4,7 +4,7 @@
  const canvas=byId('video-canvas'),ctx=canvas.getContext('2d');
  const result=byId('video-result'), download=byId('video-download'), status=byId('video-status'),progress=byId('video-progress');
  const preview=byId('video-preview'),exp=byId('video-export'),cancel=byId('video-cancel');
- const settings=['film-speed','sound-file','sound-fit','sound-clear','road-detail','sat-detail','flight-color','flight-km','video-title','video-subtitle','video-speed','video-res','video-photos'].map(byId);
+ const settings=['film-speed','sound-file','sound-clear','road-detail','sat-detail','flight-color','flight-km','video-title','video-subtitle','video-speed','video-res','video-photos'].map(byId);
  const mode={busy:false,cancel:false};
  let data=[], landRings=[], objectURL=null, landReady;
  let satellite=null;
@@ -499,7 +499,7 @@
  soundFile.onchange=()=>{
   preparedBlock=audioBuffer=audioFile=null;
   removeSound.hidden=!soundFile.files.length;
-  soundInfo.textContent=soundFile.files.length?'Đã chọn âm thanh. Bấm xem thử để nghe.':'Video sẽ không có âm thanh.';
+  soundInfo.textContent=soundFile.files.length?'Nhạc sẽ tự lặp đến hết phim. Bấm xem thử để nghe.':'Video sẽ không có âm thanh.';
   clearResult();
  };
  removeSound.onclick=()=>{soundFile.value='';soundFile.onchange();};
@@ -513,7 +513,7 @@
    preparedBlock=null;loopFrames=audibleFrames(audioBuffer);
    audioFile=file;
   }
-  soundInfo.textContent='Âm thanh · '+audioBuffer.duration.toFixed(1)+' giây'+
+  soundInfo.textContent='Nhạc tự lặp đến hết phim'+
    (loopFrames<audioBuffer.length?' · Tự bỏ khoảng lặng cuối khi lặp.':' · Chỉ dùng trên máy này.');
  }
  const videoBitrate=width=>width>=1080?14_000_000:6_000_000;
@@ -675,14 +675,13 @@
   canvas.width=res;canvas.height=Math.round(res*16/9);
   ctx.imageSmoothingQuality='high';
   const mime=record?chooseMime(file):null;
-  let duration=Number(byId('video-speed').value)||2.6;
+  const duration=Number(byId('video-speed').value)||2.6;
   const opt=Array.isArray(sample)?{title:rows[0].place+' ↔ '+rows[1].place,subtitle:rows[0].province+' ↔ '+rows[1].province}:{title:byId('video-title').value||'2026 đi đâu rồi?',subtitle:byId('video-subtitle').value};
 
   mode.cancel=false;lock(true);clearResult();progress.value=0;status.textContent='Đang chuẩn bị bản đồ và ảnh…';
   try{
    await readSound(file);
    if(mode.cancel)return;
-   if(audioBuffer&&byId('sound-fit').checked)duration=Math.max(duration,(audioBuffer.duration-7.9)/rows.length);
    const length=3.7+rows.length*duration+outro, multiplier=rate(),total=filmLength(length,multiplier);
    if(audioBuffer&&!record)musicBlock(total);
    const [images]=await Promise.all([loadImages(rows),Promise.race([ready,sleep(4500)]),Promise.race([landReady,sleep(4000)]),Promise.race([fontReady,sleep(4000)])]);if(mode.cancel)return;
