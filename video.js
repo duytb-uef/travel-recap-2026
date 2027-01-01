@@ -15,8 +15,7 @@
  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  const ease=x=>x*x*(3-2*x);
- const fmt=new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
- const entries=()=>[...data].sort((a,b)=>a.date.localeCompare(b.date));
+ const entries=()=>[...data];
  const validCoord=t=>t.lat!==null&&t.lng!==null&&Number.isFinite(t.lat)&&Number.isFinite(t.lng);
  const demo=[
   ['Bến Thành',10.7725,106.6981],['Nhà thờ Đức Bà',10.7798,106.699],['Thảo Cầm Viên',10.787,106.7059],['Đà Nẵng',16.06778,108.22083],['Tokyo',35.68,139.69]
@@ -294,7 +293,7 @@
     ctx.save();ctx.globalAlpha=smooth(local/.2);coverImage(images[index],46,978,180,180);ctx.restore();
    }
    const left=images[index]?250:44;
-   txt(String(index+1).padStart(2,'0')+'  /  '+rows.length+'     •     '+fmt.format(new Date(row.date+'T00:00:00Z')),left,1060,23,'#fff',700);
+   txt(String(index+1).padStart(2,'0')+'  /  '+rows.length,left,1060,23,'#fff',700);
    txt(row.place,left,1124,43,'#fff',700,false,675-left);
    txt(moving?(current.road?'Tuyến ô tô  ·  OSRM':'Đường chim bay'):row.province,left,1168,22,'#d6e5ec',600,false,675-left);
   }

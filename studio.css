@@ -69,3 +69,20 @@
 .place-option{display:flex;align-items:center;gap:7px}
 .place-option button{flex:1;min-width:0}
 .place-option a{white-space:nowrap;text-decoration:underline;font-size:11px;padding:8px 3px}
+#entry-mode{display:flex;padding:4px;gap:4px;background:#efeee6;border-radius:13px;margin-bottom:16px}
+#entry-mode button{border:none;background:transparent;color:#34544d;padding:10px 3px;font-size:13px;font-weight:700;flex:1;border-radius:10px}
+#entry-mode [aria-pressed=true]{background:#163f39;color:white}
+#bulk small{font-size:12px;display:block;color:#52665e;line-height:1.45;margin:6px 0}
+#studio #schedule{min-height:96px;line-height:1.65;resize:vertical;padding:12px}
+#example{background:transparent;border:0;color:#98512c;font-size:13px;font-weight:bold}
+#bulk-info{font-size:13px;font-weight:650;margin:6px 0}
+#review{max-height:235px;overflow:auto;overscroll-behavior:contain}
+.stop-check{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:8px 3px;font-size:13px}
+.stop-check>div{min-width:0;flex:1;overflow-wrap:anywhere}
+.stop-check>span{font-size:11px;color:#52665e;font-variant-numeric:tabular-nums}
+.stop-check.issue{background:#fff2e1;border-left:3px solid #c9683c}
+#studio .stop-check select{font-size:12px;padding:7px;margin-top:5px}
+.stop-check button{padding:4px 8px}
+#make-route,#undo-route,#cancel-route{width:100%;justify-content:center;padding:11px;margin:7px 0 2px}
+#undo-route,#cancel-route{font-size:13px}
+@media(max-width:800px){#studio #schedule{font-size:16px}}

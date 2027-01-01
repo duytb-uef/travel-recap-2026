@@ -7,9 +7,12 @@ Bản khởi đầu không chứa địa điểm giả hoặc dữ liệu cá nh
 Chạy `python -m http.server 8000` tại thư mục này, truy cập http://localhost:8000/.
 Hoặc mở trực tiếp trang trên GitHub Pages sau khi bật Pages.
 
+## Dán địa điểm
+Dán mỗi điểm một dòng hoặc nhập như **Hà Nội → Đà Nẵng → Hội An** rồi bấm **Tạo hành trình**. Web tra từng tên qua Photon và Open-Meteo. Kiểm tra những điểm trùng tên trước khi thêm. Các điểm được nối tiếp theo thứ tự nhập, kể cả điểm quay lại. Có thể hoàn tác lần thêm vừa rồi.
+
 ## Thêm địa điểm và ảnh
 1. Gõ tên, địa chỉ hoặc dán đường dẫn đầy đủ có ghim từ Google Maps, bấm **Tìm**, kiểm tra địa chỉ rồi chọn kết quả. Tọa độ được điền tự động. Có thể chạm địa cầu để tự ghim.
-2. Chọn ngày đi trong năm 2026. Mặc định là 01/01/2026 hoặc ngày cuối hành trình. Điểm trùng ngày giữ thứ tự thêm.
+2. Các điểm được nối theo thứ tự thêm trên quả cầu và trong video.
 3. Chọn tối đa 4 ảnh mỗi địa điểm. Ảnh được nén về JPEG và bỏ metadata gốc khi xử lý trong trình duyệt.
 4. Bấm **Thêm vào hành trình** cho mỗi điểm. Bản nháp lưu trên trình duyệt (IndexedDB), không thay đổi nội dung công khai.
 5. Xuất `trips.json`. Thay file này trong repo, commit & push. Khi Pages triển khai xong, khách truy cập sẽ thấy nội dung mới.
@@ -32,7 +35,7 @@ Tra địa danh qua [Photon](https://photon.komoot.io/) với dữ liệu © Ope
 - Bấm Xem thử để xem hoạt ảnh; bấm Tạo video để ghi khung hình Canvas. Giữ trang mở tới khi hoàn tất.
 - Chọn Lưu video. Trang ưu tiên MP4 nếu trình duyệt hỗ trợ ghi MP4, nếu không sẽ dùng WebM. Video không có âm thanh; có thể thêm nhạc mà bạn có quyền sử dụng sau khi lưu.
 - Bấm **Xem thử mẫu** khi chưa có dữ liệu để xem địa cầu xoay. Các điểm mẫu chỉ dùng để minh họa và không được lưu vào nhật ký.
-- Chọn ít nhất hai vị trí khác nhau trên bản đồ. Địa cầu nối các điểm có tọa độ bằng đường cong theo ngày đi. Tuyến đường chỉ mang tính minh họa. Những điểm chưa có tọa độ vẫn xuất hiện bằng tên, ngày và ảnh.
+- Chọn ít nhất hai vị trí khác nhau trên bản đồ. Địa cầu nối các điểm có tọa độ bằng đường cong theo thứ tự thêm. Tuyến đường chỉ mang tính minh họa. Những điểm chưa có tọa độ vẫn xuất hiện bằng tên và ảnh.
 - Ảnh nền `earth.jpg` từ [NASA Earth Observatory, Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/), tháng 7 năm 2004, 5400 × 2700. Trình duyệt thiếu WebGL 2 hoặc không tải được ảnh sẽ dùng bản đồ vector Natural Earth từ [world-atlas](https://github.com/topojson/world-atlas).
 - Máy bay đi theo đường cong minh họa. Khoảng cách ước tính theo cung tròn lớn giữa hai tọa độ, không phải số km di chuyển thực tế. Bạn có thể ẩn số km hoặc chọn màu đường bay.
 - Tất cả tác vụ nhập và tạo video diễn ra trên thiết bị của bạn; ảnh và video không tự động tải lên server. Bản công khai GitHub Pages chỉ đọc `trips.json` đã commit.

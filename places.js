@@ -46,7 +46,7 @@ window.PlaceSearch=(()=>{
   return (d.results||[]).map(p=>({
    name:p.name,lat:p.latitude,lng:p.longitude,province:p.admin1||p.name,
    address:parts([p.admin2,p.admin1,p.country].filter(s=>s&&fold(s)!==fold(p.name))),
-   kind:'city',country:p.country_code
+   kind:'city',population:p.population,country:p.country_code
   }));
  }
  function rank(items,term,scope){
@@ -62,10 +62,10 @@ window.PlaceSearch=(()=>{
    if(number&&fold(item.number)!==number&&!name.startsWith(number+' '))continue;
    if(item.source&&!(' '+name+' ').includes(' '+key+' ')&&!(' '+all+' ').includes(' '+key+' '))continue;
    if(!exact&&!name.includes(key)&&matches<Math.ceil(tokens.length*.5))continue;
-   const score=(item.source?120:0)+(exact?100:name.startsWith(key+' ')?60:name.includes(key)?42:0)+matches*10+
+   const score=(exact&&item.population>=30000?18:0)+(item.source?120:0)+(exact?100:name.startsWith(key+' ')?60:name.includes(key)?42:0)+matches*10+
     (scope==='auto'&&item.country==='VN'?8:0)+(['university','school','hospital','marketplace','city','town'].includes(item.kind)?5:0)-
     (['bus_stop','platform','subway'].includes(item.kind)?12:0);
-   out.push({...item,score});
+   out.push({...item,score,exact});
   }
   const best=[];
   for(const p of out.sort((a,b)=>b.score-a.score)){

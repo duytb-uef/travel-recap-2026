@@ -1,0 +1,172 @@
+'use strict';
+(()=>{
+ if(!editMode)return;
+ const bulk=$('#bulk'),paste=$('#schedule'),split=$('#split-style'),info=$('#bulk-info'),review=$('#review');
+ const make=$('#make-route'),cancel=$('#cancel-route'),undo=$('#undo-route'),example=$('#example');
+ let rows=[],controller=null,ready=!form.inert,undoIds=[],lastInput='',saving=false;
+ const compact=s=>normalize(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ const show=s=>{info.textContent=s;};
+ function mode(isBulk){
+  if(isBulk&&pendingPin){pendingPin=null;showPins();}
+  bulk.hidden=!isBulk;form.hidden=isBulk;
+  $('#single-tab').setAttribute('aria-pressed',String(!isBulk));
+  $('#bulk-tab').setAttribute('aria-pressed',String(isBulk));
+  if(!isBulk&&controller)controller.abort();
+ }
+ $('#single-tab').onclick=()=>mode(false);
+ $('#bulk-tab').onclick=()=>mode(true);
+ function suggested(q,hits){
+  const best=hits[0];
+  if(!best)return -1;
+  if(best.source||best.address==='Vị trí trong liên kết')return 0;
+  const key=compact(q),name=compact(best.name);
+  const words=key.split(' '),address=compact(best.name+' '+best.address);
+  if(!words.every(w=>(' '+address+' ').includes(' '+w+' '))&&name!==key&&!best.exact)return -1;
+  const rival=hits.slice(1).some(p=>best.score-p.score<7&&Orb.distance([best.lat,best.lng],[p.lat,p.lng])>2000);
+  return rival?-1:0;
+ }
+ function summary(){
+  const missing=rows.filter(row=>row.index<0).length;
+  const urls=rows.filter(row=>/https?:/i.test(row.q)&&!PlaceSearch.fromLink(row.q)).length;
+  const count=rows.length;
+  let message=count+' điểm';
+  if(urls)message+=' · '+urls+' link cần thay bằng tên hoặc link đầy đủ.';
+  else if(missing)message+=' · Cần kiểm tra '+missing+' điểm bên dưới.';
+  else if(count)message+=' · Nối theo thứ tự bên dưới.';
+  show(message);
+  make.textContent=rows.some(r=>r.hits&&!r.hits.length)?'Thử tìm lại →':rows.some(r=>r.hits)?'Thêm '+count+' điểm →':'Tạo hành trình →';
+  make.disabled=!ready||!count||!!controller||saving;
+ }
+ function list(){
+  review.replaceChildren();
+  rows.forEach((row,i)=>{
+   const div=text('div','','stop-check');
+   div.append(text('span',String(i+1).padStart(2,'0')));
+   const inner=document.createElement('div');
+   const title=/^https?:/i.test(row.q)?'Ghim từ liên kết':row.q;
+   inner.append(text('b',title));
+   if(row.hits?.length){
+    const select=document.createElement('select');
+    select.setAttribute('aria-label','Vị trí '+(i+1)+' · '+title);
+    select.add(new Option('Chọn đúng địa điểm…','-1'));
+    row.hits.forEach((p,k)=>select.add(new Option([p.name,p.address].filter(Boolean).join(' · '),String(k))));
+    select.value=String(row.index);
+    select.onchange=()=>{row.index=+select.value;div.classList.toggle('issue',row.index<0);summary();};
+    inner.append(select);
+   }else if(row.hits){
+    inner.append(text('small',row.problem||'Chưa tìm thấy. Sửa tên ở trên hoặc bỏ điểm này.'));
+   }
+   if(row.index<0)div.classList.add('issue');
+   div.append(inner);
+   if(row.hits){
+    const remove=button('×',()=>{
+     rows.splice(i,1);list();summary();
+    });
+    remove.setAttribute('aria-label','Bỏ điểm '+(i+1));div.append(remove);
+   }
+   review.append(div);
+  });
+ }
+ function parse(){
+  if(controller||saving)return;
+  review.replaceChildren();rows=[];make.disabled=true;
+  make.textContent='Tạo hành trình →';
+  if(!paste.value.trim()){show('');return;}
+  try{
+   rows=parseSchedule(paste.value,split.value==='comma');
+   if(!rows.length)throw Error('Chưa có tên địa điểm.');
+   list();summary();
+  }catch(e){rows=[];show(e.message);}
+ }
+ function boot(){
+  ready=true;
+  parse();
+ }
+ if(ready)boot();else window.addEventListener('draft-ready',boot,{once:true});
+ for(const input of [paste,split])input.addEventListener('input',parse);
+ example.onclick=()=>{
+  if(paste.value.trim()&&!confirm('Thay phần chữ đang dán bằng lịch trình mẫu?'))return;
+  paste.value='Hà Nội → Đà Nẵng → Hội An → Huế';parse();
+ };
+ function busy(value){
+  for(const item of [paste,split,example,make,undo])item.disabled=value;
+  review.inert=value;cancel.hidden=!value||saving;cancel.disabled=false;
+ }
+ cancel.onclick=()=>{controller?.abort();cancel.disabled=true;};
+ async function locate(signal){
+  const memo=new Map();
+  let next=0;
+  for(const [i,row] of rows.entries()){
+   if(signal.aborted)return;
+   show('Đang tìm điểm '+(i+1)+' / '+rows.length+'…');
+   if(row.hits?.length)continue;
+   const link=PlaceSearch.fromLink(row.q);
+   if(link!==null){
+    row.hits=link?[link]:[];
+    row.problem='Dùng tên địa điểm hoặc liên kết có ghim đầy đủ.';
+   }else if(/https?:|@|\d{8,}/i.test(row.q)){
+    row.hits=[];row.problem='Hãy giữ lại tên địa điểm và bỏ thông tin khác.';
+   }else{
+    if(!memo.has(row.q)){
+     if(next>Date.now())await new Promise(res=>setTimeout(res,next-Date.now()));
+     if(signal.aborted)return;
+     next=Date.now()+1150;
+     const task=new AbortController(),stop=()=>task.abort();
+     signal.addEventListener('abort',stop,{once:true});
+     const timer=setTimeout(stop,9000);
+     try{
+      const response=await PlaceSearch.find(row.q,'auto',task.signal);
+      if(signal.aborted)return;
+      memo.set(row.q,response);
+     }finally{clearTimeout(timer);signal.removeEventListener('abort',stop);}
+    }
+    const found=memo.get(row.q);row.hits=found.hits;
+    if(found.partial&&!row.hits.length)row.problem='Chưa tải được kết quả. Bấm tạo lại để thử.';
+   }
+   row.index=suggested(row.q,row.hits);
+  }
+ }
+ make.onclick=async()=>{
+  if(!rows.length||controller||saving||!ready)return;
+  controller=new AbortController();busy(true);
+  try{
+   const signal=controller.signal;
+   await locate(signal);
+   if(signal.aborted){show('Đã hủy. Hành trình cũ được giữ nguyên.');return;}
+   if(rows.some(r=>!r.hits?.[r.index])){
+    list();summary();review.querySelector('.issue')?.scrollIntoView({block:'nearest'});return;
+   }
+   const added=rows.map(row=>{
+    const p=row.hits[row.index];
+    return cleanTrip({place:p.name,province:p.province||p.name,lat:p.lat,lng:p.lng});
+   });
+   saving=true;cancel.hidden=true;
+   trips=trips.concat(added);undoIds=added.map(t=>t.id);lastInput=paste.value;
+   $('#search').value=$('#category-filter').value='';
+   render();
+   const saved=await saveDraft();
+   show('Đã thêm '+added.length+' điểm. '+(saved?'Bấm Xem thử để xem phim.':'Chưa lưu được trên máy. Hãy xuất JSON.'));
+   undo.hidden=false;review.replaceChildren();paste.value='';rows=[];
+   make.textContent='Tạo hành trình →';
+   $('#route-list').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }catch(e){show('Chưa thể tạo hành trình. '+e.message);}
+  finally{controller=null;saving=false;busy(false);make.disabled=!rows.length;}
+ };
+ undo.onclick=async()=>{
+  if(!undoIds.length||saving||controller)return;
+  saving=true;busy(true);
+  try{
+   if(undoIds.includes(fields.id.value))resetForm();
+   trips=trips.filter(t=>!undoIds.includes(t.id));undoIds=[];undo.hidden=true;
+   render();const saved=await saveDraft();if(!paste.value)paste.value=lastInput;
+   saving=false;busy(false);parse();
+   show(saved?'Đã hoàn tác lần thêm vừa rồi.':'Chưa thể lưu thay đổi. Hãy sao lưu JSON.');
+  }finally{saving=false;busy(false);}
+ };
+ // A multiline paste in the single-place field should not lose line breaks.
+ fields.place.addEventListener('paste',e=>{
+  const value=e.clipboardData?.getData('text/plain')||'';
+  if(!/\n\s*\S|→|->|➜/.test(value)||fields.id.value||paste.value.trim())return;
+  e.preventDefault();mode(true);paste.value=value;parse();paste.focus();
+ });
+})();
