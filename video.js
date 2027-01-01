@@ -121,10 +121,19 @@
  function coverImage(img,x,y,w,h){if(!img)return;const s=Math.max(w/img.naturalWidth,h/img.naturalHeight);const sw=w/s,sh=h/s;
   ctx.save();roundRect(x,y,w,h,22);ctx.clip();ctx.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,x,y,w,h);ctx.restore();
  }
+ function drawCredit(){
+  ctx.save();
+  font(24,400,true);
+  ctx.textAlign='right';ctx.textBaseline='alphabetic';
+  ctx.shadowColor='#031123';ctx.shadowBlur=6;
+  ctx.fillStyle='#ffe6aa';ctx.fillText('by Bảo Duy',682,49);
+  ctx.restore();
+ }
  function drawCover(){
   if(mode.busy)return;
   ctx.setTransform(canvas.width/720,0,0,canvas.height/1280,0,0);
   Orb.sky(ctx,720,1280);centerText('DUY.  /  2026',640,36);
+  drawCredit();
  }
  async function loadImages(rows){
   if(!byId('video-photos').checked)return rows.map(()=>null);
@@ -409,6 +418,7 @@
    finishScene(info,opt.subtitle,elapsed-end,showKm);
   }
   if(rows[0].sample)txt('MẪU',30,45,18,'#ffe289',700);
+  drawCredit();
   centerText(info.patches.length?'NASA  ·  EOxCloudless / EOX  ·  Copernicus 2016  ·  CC BY 4.0':'NASA Blue Marble / Natural Earth',1211,15,'#e3edf4');
   if(stops.some(s=>s.road))centerText('© OpenStreetMap contributors  ·  OSRM',1233,15,'#e3edf4');
   ctx.fillStyle='#ffffff40';ctx.fillRect(38,1252,644,4);ctx.fillStyle='#ffda6a';ctx.fillRect(38,1252,644*clamp(elapsed/(end+outro),0,1),4);

@@ -1,3 +1,4 @@
+.brand .byline{display:block;font:400 14px/1.35 RecapSerif,serif;letter-spacing:0;color:var(--ink);white-space:nowrap}
 #studio{padding:32px 0}
 #studio h1{font:400 clamp(36px,5.6vw,76px)/1.26 RecapSerif,serif;letter-spacing:-.035em;margin:0 0 24px}
 #studio h1 em{color:#c96037}
