@@ -604,25 +604,56 @@
     return;
    }
    if(record){
+    // Prime the canvas and encoder before the film and soundtrack clocks start.
+    const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    await nextPaint();
     stream=canvas.captureStream(30);
+    const track=stream.getVideoTracks()[0];
     const mix=audioBuffer?audioContext.createMediaStreamDestination():null;
     if(mix)stream.addTrack(mix.stream.getAudioTracks()[0]);
-    rec=new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:res===1080?6000000:3500000});
+    const options={...(mime?{mimeType:mime}:{}),videoBitsPerSecond:res===1080?6000000:3500000};
+    // Discard the startup recording. Some encoders stall the first frame
+    // for over a second while audio keeps recording normally.
+    status.textContent='Đang khởi động bộ ghi hình…';
+    const warm=new MediaRecorder(stream,options);
+    const readyToRecord=new Promise(resolve=>{warm.onstop=resolve;warm.onerror=resolve;});
+    warm.start();
+    try{
+     for(let i=0;i<12&&!mode.cancel;i++){
+      await nextPaint();
+      frameAt(rows,images,f,0,duration,opt);
+      track.requestFrame?.();
+     }
+    }finally{
+     if(warm.state!=='inactive')warm.stop();
+     await Promise.race([readyToRecord,sleep(2000)]);
+    }
+    if(mode.cancel)return;
+    rec=new MediaRecorder(stream,options);
     rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-    recDone=new Promise((resolve,reject)=>{rec.onstop=resolve;rec.onerror=e=>reject(e.error||Error('Không ghi được video'));});
-    rec.start();liveRecorder=rec;if(mix)startSound(0,total,mix);
+    recDone=new Promise(resolve=>{rec.onstop=()=>resolve(null);rec.onerror=e=>resolve(e.error||Error('Không ghi được video'));});
+    rec.start();liveRecorder=rec;
+    track.requestFrame?.();
+    if(mix)startSound(0,total,mix);
    }
    status.textContent=record?'Đang tạo video. Giữ trang mở và màn hình sáng.':'Đang xem thử…';
    if(opt.scene.warning)status.textContent+=' '+opt.scene.warning;
    let stamp=performance.now(),elapsed=0;
+   const videoTrack=stream.getVideoTracks()[0];
    await new Promise((resolve,reject)=>{
     let shown=-1,oldNote='';
     function animate(now){
      if(mode.cancel){resolve();return;}
+     if(rec.state==='paused'){stamp=now;requestAnimationFrame(animate);return;}
+     if(rec.state==='inactive'||videoTrack.readyState==='ended'){
+      reject(Error('Trình duyệt đã ngừng ghi hình'));return;
+     }
+     if(now-stamp<30){requestAnimationFrame(animate);return;}
      elapsed=advance(elapsed,(now-stamp)/1000,total,multiplier);stamp=now;
      const time=sceneTime(elapsed,length,multiplier);
      try{
       frameAt(rows,images,f,time,duration,opt);
+      videoTrack.requestFrame?.();
       if(total-elapsed<=.55)followSound(total-elapsed);
       const stage=Math.min(rows.length,Math.floor((time-3.7)/duration));
       const note=soundNote(total,elapsed);
@@ -636,7 +667,11 @@
     }
     requestAnimationFrame(animate);
    });
-   if(record&&rec){stopSound();if(!mode.cancel)await sleep(120);if(rec.state!=='inactive')rec.stop();await recDone;}
+   if(record&&rec){
+    stopSound();if(!mode.cancel)await sleep(120);
+    if(rec.state!=='inactive')rec.stop();
+    const failure=await recDone;if(failure)throw failure;
+   }
    if(mode.cancel){status.textContent='Đã dừng.';progress.value=0;return;}
    if(record){
     if(!chunks.length)throw Error('Trình duyệt không trả về dữ liệu video.');
