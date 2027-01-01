@@ -147,10 +147,10 @@ if(editMode){
   match.append(text('strong',p.name));
   if(p.address)match.append(text('small',p.address));
   const option=text('div','','place-option');
-  const link=text('a',p.source?'Nguồn ↗':'Bản đồ ↗');
-  link.href=p.source||'https://www.openstreetmap.org/?mlat='+p.lat+'&mlon='+p.lng+'#map=17/'+p.lat+'/'+p.lng;
+  const link=text('a','Bản đồ ↗');
+  link.href='https://www.openstreetmap.org/?mlat='+p.lat+'&mlon='+p.lng+'#map=17/'+p.lat+'/'+p.lng;
   link.target='_blank';link.rel='noopener noreferrer';
-  link.setAttribute('aria-label',(p.source?'Nguồn thông tin ':'Xem bản đồ ')+title);
+  link.setAttribute('aria-label','Xem bản đồ '+title);
   option.append(match,link);results.append(option);
  }
  function feedback(message){

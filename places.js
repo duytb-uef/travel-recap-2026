@@ -5,7 +5,6 @@ window.PlaceSearch=(()=>{
  const parts=values=>[...new Map(values.filter(Boolean).map(s=>[fold(s),s])).values()].join(', ');
  const valid=p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180;
  const cache=new Map();
- const verified=fetch('./verified-places.json').then(r=>r.json()).then(items=>items.filter(valid)).catch(()=>[]);
 
  function fromLink(value){
   if(!/^https?:\/\//i.test(value))return null;
@@ -60,16 +59,14 @@ window.PlaceSearch=(()=>{
    const exact=name===key;
    if(district&&!exact&&!name.startsWith(key+' '))continue;
    if(number&&fold(item.number)!==number&&!name.startsWith(number+' '))continue;
-   if(item.source&&!(' '+name+' ').includes(' '+key+' ')&&!(' '+all+' ').includes(' '+key+' '))continue;
    if(!exact&&!name.includes(key)&&matches<Math.ceil(tokens.length*.5))continue;
-   const score=(exact&&item.population>=30000?18:0)+(item.source?120:0)+(exact?100:name.startsWith(key+' ')?60:name.includes(key)?42:0)+matches*10+
+   const score=(exact&&item.population>=30000?18:0)+(exact?100:name.startsWith(key+' ')?60:name.includes(key)?42:0)+matches*10+
     (scope==='auto'&&item.country==='VN'?8:0)+(['university','school','hospital','marketplace','city','town'].includes(item.kind)?5:0)-
     (['bus_stop','platform','subway'].includes(item.kind)?12:0);
    out.push({...item,score,exact});
   }
   const best=[];
   for(const p of out.sort((a,b)=>b.score-a.score)){
-   if(best.some(b=>b.source&&Math.abs(p.lat-b.lat)<.00035&&Math.abs(p.lng-b.lng)<.00035))continue;
    if(best.some(b=>fold(b.name)===fold(p.name)&&Math.abs(p.lat-b.lat)<.00065&&Math.abs(p.lng-b.lng)<.00065))continue;
    best.push(p);if(best.length===10)break;
   }
@@ -85,9 +82,9 @@ window.PlaceSearch=(()=>{
   const calls=[photon(q,vn,numbered?40:15,signal)];
   if(!numbered&&!/^\d/.test(q))calls.push(cities(q,scope==='vn',signal));
   const answers=await Promise.allSettled(calls);
-  const items=[...await verified,...answers.flatMap(a=>a.status==='fulfilled'?a.value:[])];
+  const items=answers.flatMap(a=>a.status==='fulfilled'?a.value:[]);
   let hits=rank(items,q,scope);
-  if(!hits.some(p=>!p.source)&&!signal.aborted&&scope==='auto'&&acronym){
+  if(!hits.length&&!signal.aborted&&scope==='auto'&&acronym){
    try{hits=rank([...items,...await photon(q,!vn,18,signal)],q,scope);}catch{}
   }
   const result={hits,partial:answers.some(a=>a.status==='rejected')};

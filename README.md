@@ -27,7 +27,7 @@ chọn Deploy from a branch > main > /(root), rồi Save.
 Kiểm tra URL do GitHub cung cấp sau khi triển khai. URL dự kiến: https://duytb-uef.github.io/travel-recap-2026/.
 
 Không cần GitHub token ở phía client. Các thao tác của khách truy cập không ghi trực tiếp vào repo.
-Tra địa danh qua [Photon](https://photon.komoot.io/) với dữ liệu © OpenStreetMap contributors và Open-Meteo Geocoding API với dữ liệu GeoNames. Dữ liệu bổ sung từ verified-places.json được xếp hạng cùng kết quả trực tuyến. Chỉ sử dụng các địa điểm công cộng có nguồn xác minh. Mỗi kết quả có liên kết đến nguồn hoặc bản đồ. Dữ liệu trực tuyến có thể thiếu địa điểm hoặc địa chỉ mới. Phạm vi Tự động ưu tiên Việt Nam cho từ viết tắt và quận đánh số. Chọn Toàn thế giới để bỏ ưu tiên này. Link có ghim được phân tích cục bộ, link rút gọn không được gửi tới dịch vụ tra cứu.
+Tra địa danh qua [Photon](https://photon.komoot.io/) với dữ liệu © OpenStreetMap contributors và Open-Meteo Geocoding API với dữ liệu GeoNames. Mỗi kết quả có liên kết đến bản đồ. Dữ liệu trực tuyến có thể thiếu địa điểm hoặc địa chỉ mới. Phạm vi Tự động ưu tiên Việt Nam cho từ viết tắt và quận đánh số. Chọn Toàn thế giới để bỏ ưu tiên này. Link có ghim được phân tích cục bộ, link rút gọn không được gửi tới dịch vụ tra cứu.
 
 ## Tạo video tổng kết dọc 9:16
 - Địa cầu và video dùng chung danh sách địa điểm. Trang chính đọc bản nháp trên trình duyệt. Mở ?public=1 để chỉ xem dữ liệu công khai.

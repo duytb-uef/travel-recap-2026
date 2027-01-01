@@ -18,7 +18,7 @@
  function suggested(q,hits){
   const best=hits[0];
   if(!best)return -1;
-  if(best.source||best.address==='Vị trí trong liên kết')return 0;
+  if(best.address==='Vị trí trong liên kết')return 0;
   const key=compact(q),name=compact(best.name);
   const words=key.split(' '),address=compact(best.name+' '+best.address);
   if(!words.every(w=>(' '+address+' ').includes(' '+w+' '))&&name!==key&&!best.exact)return -1;
