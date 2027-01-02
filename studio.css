@@ -36,6 +36,7 @@
 #close-screen{position:absolute;right:8px;top:8px;z-index:5;font-size:24px;width:37px;height:37px;padding:0;color:white;background:#102e2acc;border:0;border-radius:50%}
 #play-actions{text-align:center}#play-actions progress{width:100%;accent-color:#fa975e;height:8px}
 #play-actions #video-status{color:white}
+#video-status{text-transform:uppercase;line-height:1.6;overflow-wrap:anywhere}
 #play-actions button,#play-actions a{color:white;border-color:white}
 @media(max-width:800px){
  #studio{padding-top:16px}#studio h1{margin-bottom:14px}
@@ -228,7 +229,7 @@ footer div{color:var(--white)}
 #retry-places button{white-space:normal;overflow-wrap:anywhere;padding:10px 12px;font-size:13px}
 #studio #retry-all{background:var(--ink);color:var(--white)}
 
-/* Keep the Recap faces separate for the video canvas. */
+/* Shared by the website, the globe and the video canvas. */
 @font-face{
  font-family:JaapokkiEnchance;
  src:url("./fonts/fonts/Fz-Jaapokki-Enchance.otf") format("opentype");
