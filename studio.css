@@ -116,6 +116,8 @@ nav a:hover,footer a:hover{color:var(--gold)}
 .nav-editor{border-color:#a9ced65c;padding:9px 16px}
 .nav-editor:hover{background:#ffffff0b;border-color:var(--gold)}
 .mast{display:flex;align-items:center;justify-content:space-between;margin:4px 0 30px;gap:25px}
+.mast>div{flex-shrink:0}
+.mast .flight{min-width:0}
 .mast .eyebrow,#timeline .eyebrow{color:var(--mist);font-size:10px;letter-spacing:.21em;margin-bottom:9px}
 .mast .dot{display:inline-block;width:7px;height:7px;background:var(--gold);box-shadow:0 0 12px #ffa343b0}
 #studio h1{margin:0;line-height:1.22;font-size:clamp(42px,5.7vw,78px)}
@@ -243,11 +245,12 @@ body,.brand .byline,#studio h1,.planner h2,#studio #matches button,
 }
 body{font-synthesis:none}
 #studio h1 em,footer p{font-style:normal}
-#studio h1{font-size:clamp(44px,6.4vw,84px);font-weight:700}
+#studio h1,.planner h2,.section-heading h2{text-transform:uppercase;font-weight:700}
+#studio h1{font-size:clamp(44px,5.8vw,78px);padding-top:.17em}
 #studio small,#map-help,#video-status,#editor-status,#sound-info,.card .note{
  font-family:RecapSans,system-ui,sans-serif;
 }
 @media(max-width:800px){
- #studio h1{font-size:clamp(31px,9.4vw,54px)}
+ #studio h1{font-size:clamp(26px,7.6vw,54px)}
  #map-help{font-size:11px}
 }
