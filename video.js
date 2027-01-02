@@ -30,9 +30,10 @@
  landReady=fetch('./land-110m.json').then(r=>{if(!r.ok)throw Error('Map unavailable');return r.json();}).then(t=>{landRings=decodeLand(t).map(poly=>poly.map(ring=>ring.map(([x,y])=>unit(x,y))));if(!mode.busy)drawCover();}).catch(()=>{});
  function roundRect(x,y,w,h,r=18){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
  function font(px){ctx.font='400 '+px+'px '+filmFont+', RecapSans, sans-serif';}
+ const filmText=value=>String(value??'').toLocaleUpperCase('vi');
  function txt(str,x,y,px,color=C.white,max=660){
   font(px);ctx.fillStyle=color;ctx.textAlign='left';ctx.textBaseline='alphabetic';
-  let s=String(str??'');
+  let s=filmText(str);
   if(ctx.measureText(s).width>max){
    while(s.length>1&&ctx.measureText(s+'…').width>max)s=s.slice(0,-1);
    s+='…';
@@ -222,11 +223,12 @@
   return {center,radius:located?radius:sphereRadius,total,initial:located?initial:sphereRadius,legs,returns,located,partial,...assets};
  }
  function centerText(str,y,px,color='#fff',max=640){
+  str=filmText(str);
   ctx.save();font(px);ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   ctx.lineWidth=Math.max(3,px*.105);ctx.strokeStyle='#041326d9';ctx.strokeText(str,360,y,max);ctx.fillStyle=color;ctx.fillText(str,360,y,max);ctx.restore();
  }
  function tag(name,x,y,active=false){
-  ctx.save();font(26);const width=Math.min(346,ctx.measureText(name).width+42);
+  ctx.save();font(26);const width=Math.min(346,ctx.measureText(filmText(name)).width+42);
   x=clamp(x-width/2,16,704-width);y=clamp(y,204,982);
   ctx.fillStyle='#061624e6';roundRect(x,y,width,51,14);ctx.fill();
   ctx.strokeStyle=active?'#ffdb77':'#ffffff47';ctx.lineWidth=2;ctx.stroke();
@@ -323,7 +325,7 @@
   ctx.save();
   ctx.textAlign='center';ctx.textBaseline='middle';
   function title(str,y,size,color,width=630){
-   font(size);ctx.fillStyle=color;ctx.fillText(str,360,y,width);
+   font(size);ctx.fillStyle=color;ctx.fillText(filmText(str),360,y,width);
   }
   ctx.fillStyle='rgba(1,10,25,'+(.22*reveal)+')';ctx.fillRect(0,0,720,1280);
   // A thin compass dial traces the circumference as the camera settles.
