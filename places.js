@@ -47,7 +47,13 @@ window.PlaceSearch=(()=>{
   if(!point)return false;
   const name=raw.match(/\/place\/([^/?#]+)/)?.[1]?.replaceAll('+',' ')||'Địa điểm từ bản đồ';
   const p={name,lat:Number(point[1]),lng:Number(point[2]),address:'Vị trí trong liên kết'};
-  return valid(p)?p:false;
+  return valid(p)?currentAddress(p):false;
+ }
+ function currentAddress(p){
+  const admin=VnAddress.resolve(p);
+  if(!admin.province)return p;
+  const address=parts([p.street,admin.ward,admin.province,'Việt Nam'].filter(s=>s&&fold(s)!==fold(p.name)));
+  return {...p,...admin,address};
  }
  function decodeURIComponentSafe(s){try{return decodeURIComponent(s);}catch{return s;}}
  async function json(url,signal){
@@ -64,7 +70,7 @@ window.PlaceSearch=(()=>{
    const [lng,lat]=g.coordinates;
    const street=[p.housenumber,p.street].filter(Boolean).join(' ');
    const name=p.name||street||p.city;
-   return {name,lat,lng,province:p.state||p.city||p.county||p.country,
+   return {name,lat,lng,street,province:p.state||p.city||p.county||p.country,
     address:parts([street,p.locality,p.district,p.city,p.county,p.state,p.country].filter(s=>s&&fold(s)!==fold(name))),
     region:p.type==='state'||p.osm_value==='state'||(p.osm_value==='historic'&&/^tỉnh /iu.test(name)),kind:p.osm_value,number:p.housenumber,country:p.countrycode};
   });
@@ -112,6 +118,8 @@ window.PlaceSearch=(()=>{
    return {hits:[{name:query.trim(),province,lat,lng,country:'VN',exact:true,score:150,
     address:'Quần đảo '+name+' · Ghim đại diện tại '+anchor+' · '+province}],partial:false};
   }
+  const local=VnAddress.search(query);
+  if(local.length)return {hits:local,partial:false};
   const key=scope+'|'+query;
   if(cache.has(key))return cache.get(key);
   const q=query.replace(/^tỉnh\s+/iu,'').replace(/^sài gòn$|^sai gon$|^hcm$/i,'Hồ Chí Minh').replace(/\b(tp\.?\s*hcm|hcmc)\b/gi,'Hồ Chí Minh').replace(/^ĐH\s+/i,'Đại học ').replace(/^Q\.?\s*(\d+)$/i,'Quận $1');
@@ -130,7 +138,7 @@ window.PlaceSearch=(()=>{
   if(!hits.length&&!signal.aborted&&scope==='auto'&&acronym){
    try{hits=rank([...items,...await photon(q,!vn,18,signal)],q,scope);}catch{}
   }
-  const result={hits,partial:answers.some(a=>a.status==='rejected')};
+  const result={hits:hits.map(currentAddress),partial:answers.some(a=>a.status==='rejected')};
   if(hits.length&&!result.partial){
    if(cache.size>=40)cache.delete(cache.keys().next().value);
    cache.set(key,result);

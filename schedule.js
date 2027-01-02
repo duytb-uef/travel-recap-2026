@@ -19,7 +19,7 @@
  function suggested(q,hits){
   const best=hits[0];
   if(!best)return -1;
-  if(best.address==='Vị trí trong liên kết')return 0;
+  if(best.address==='Vị trí trong liên kết'||/^https?:/i.test(q))return 0;
   const key=compact(q),name=compact(best.name);
   const words=key.split(' '),address=compact(best.name+' '+best.address);
   if(!words.every(w=>(' '+address+' ').includes(' '+w+' '))&&name!==key&&!best.exact)return -1;
@@ -38,6 +38,7 @@
  const autoRetry=t=>canRetry(t)&&t.province!=='Chỉ tên'&&!attempted.has(t);
  function assignPin(trip,hit){
   Object.assign(trip,{lat:hit.lat,lng:hit.lng,province:hit.province||hit.name});
+  Object.assign(trip,VnAddress.resolve(hit));
   if(hit.country)trip.country=hit.country.toUpperCase();
   delete trip.nameOnly;
  }

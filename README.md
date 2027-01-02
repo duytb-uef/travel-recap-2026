@@ -7,6 +7,15 @@ Bản khởi đầu không chứa địa điểm giả hoặc dữ liệu cá nh
 Chạy `python -m http.server 8000` tại thư mục này, truy cập http://localhost:8000/.
 Hoặc mở trực tiếp trang trên GitHub Pages sau khi bật Pages.
 
+## Địa chỉ hành chính Việt Nam
+Web dùng danh mục hai cấp gồm 34 tỉnh, thành và 3.321 xã, phường, đặc khu. Nhập **Phường Gia Định, TP.HCM** để tìm ngay trên máy. Có thể gõ không dấu. Khi có nhiều kết quả cùng tên, thêm tỉnh, thành để phân biệt. Ghim đại diện nằm trong địa giới của đơn vị, không nhất thiết ở trụ sở hành chính.
+
+Khi mở nhật ký, nhập JSON hoặc chọn ghim, web đối chiếu tọa độ với ranh giới để hiển thị địa chỉ hiện hành và thống kê theo tỉnh, thành mới. Tên địa điểm và tọa độ được giữ nguyên. Ranh giới đã được giản lược nên ghim sát ranh hoặc ngoài khơi có thể thiếu hoặc sai địa chỉ. Khi không xác định được xã, phường, web chỉ đối chiếu tên tỉnh cũ nếu có. Vị trí đường phố và cơ sở cụ thể vẫn phụ thuộc dịch vụ bản đồ.
+
+Danh mục lấy từ [Province Open API v2](https://provinces.open-api.vn/api/v2/?depth=2), ranh giới từ [GeoVN](https://github.com/truongdinh018/GeoVN) dựa trên [Vietnamese Provinces Database](https://github.com/thanglequoc/vietnamese-provinces-database) theo [giấy phép MIT](vn-license.txt). Tham chiếu [danh mục hành chính của Chính phủ](https://xaydungchinhsach.chinhphu.vn/bang-danh-muc-va-ma-so-cua-34-tinh-thanh-moi-cac-don-vi-hanh-chinh-cap-xa-moi-11925070418263625.htm).
+
+Để cập nhật dữ liệu tĩnh, tải [danh mục](https://provinces.open-api.vn/api/v2/?depth=2) và [ranh giới](https://raw.githubusercontent.com/truongdinh018/GeoVN/main/data/wards.geojson) rồi chạy `node build-vn.cjs vn-source.json vn-geometry.json`. Kiểm tra các thay đổi mã, tên và ranh giới trước khi phát hành lại `vn-data.js`.
+
 ## Dán địa điểm
 Dán mỗi điểm một dòng hoặc nhập như **Hà Nội → Đà Nẵng → Hội An** rồi bấm **Tạo hành trình**. Web tra từng tên qua Photon và Open-Meteo. Kiểm tra những điểm trùng tên trước khi thêm. Mặc định, điểm đầu tiên của hành trình là nơi quay về sau mỗi điểm đến. Ví dụ A → B → C thành A → B → A → C → A. Bỏ chọn **Quay lại điểm xuất phát sau mỗi điểm đến** để nối thẳng theo thứ tự nhập. Lượt về tự động chỉ hiện trên tuyến và video. Có thể hoàn tác lần thêm vừa rồi.
 
