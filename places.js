@@ -6,6 +6,37 @@ window.PlaceSearch=(()=>{
  const valid=p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180;
  const cache=new Map();
 
+ // Representative pins for a named group, never a polygon covering open sea.
+ const archipelagos=[
+  {name:'Hoàng Sa',province:'Đà Nẵng',lat:16.53333,lng:111.60194,
+   anchor:'Đảo Hoàng Sa',aliases:['hoang sa','paracel','paracels','paracel islands']},
+  {name:'Trường Sa',province:'Khánh Hòa',lat:8.6445,lng:111.92,
+   anchor:'Đảo Trường Sa Lớn',aliases:['truong sa','truong sa lon','spratly','spratlys','spratly islands']}
+ ];
+ const islandKey=value=>fold(value).replace(/^(quan dao|dao|dac khu|huyen dao|huyen) /,'')
+  .replace(/ (viet nam|vietnam)$/,'');
+ function archipelago(value){
+  const key=islandKey(value);
+  return archipelagos.find(group=>group.aliases.some(alias=>key===alias||key===alias+' '+fold(group.province)));
+ }
+ const islandNames=new Set(['phu quoc','con dao','con son','ly son','phu quy','cat ba','co to',
+  'bach long vi','cu lao cham','nam du','tho chu','tho chau','hai tac','ba lua','binh ba',
+  'binh hung','cu lao xanh','con co','hon son','quan lan','ngoc vung','cai bau']);
+ const offshoreNames=new Set(['phu lam','quang anh','quang hoa','duy mong','linh con',
+  'song tu tay','song tu dong','son ca','sinh ton','sinh ton dong','nam yet','an bang',
+  'truong sa dong','phan vinh','da lat','da tay','da dong','da nam','gac ma','co lin','len dao']);
+ function vietnamIsland(p){
+  const pinned=Number.isFinite(p.lat)&&Number.isFinite(p.lng);
+  const group=archipelago(p.place)||archipelago(p.province);
+  const offshore=p.lng>110&&p.lng<118&&p.lat>6&&p.lat<18;
+  if(group&&(!pinned||offshore))return true;
+  if(offshore&&offshoreNames.has(islandKey(p.place)))return true;
+  if(p.country)return false;
+  if(!pinned)return islandNames.has(islandKey(p.place));
+  if(archipelagos.some(a=>Math.hypot(a.lat-p.lat,a.lng-p.lng)<.015))return true;
+  return p.lat>8&&p.lat<22&&p.lng>103&&p.lng<110&&islandNames.has(islandKey(p.place));
+ }
+
  function fromLink(value){
   if(!/^https?:\/\//i.test(value))return null;
   let url;
@@ -75,6 +106,12 @@ window.PlaceSearch=(()=>{
   return best;
  }
  async function find(query,scope,signal){
+  const group=archipelago(query);
+  if(group){
+   const {name,province,lat,lng,anchor}=group;
+   return {hits:[{name:query.trim(),province,lat,lng,country:'VN',exact:true,score:150,
+    address:'Quần đảo '+name+' · Ghim đại diện tại '+anchor+' · '+province}],partial:false};
+  }
   const key=scope+'|'+query;
   if(cache.has(key))return cache.get(key);
   const q=query.replace(/^tỉnh\s+/iu,'').replace(/^sài gòn$|^sai gon$|^hcm$/i,'Hồ Chí Minh').replace(/\b(tp\.?\s*hcm|hcmc)\b/gi,'Hồ Chí Minh').replace(/^ĐH\s+/i,'Đại học ').replace(/^Q\.?\s*(\d+)$/i,'Quận $1');
@@ -100,5 +137,5 @@ window.PlaceSearch=(()=>{
   }
   return result;
  }
- return {find,fromLink};
+ return {find,fromLink,vietnamIsland};
 })();

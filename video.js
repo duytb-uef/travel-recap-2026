@@ -38,6 +38,7 @@
   }
   const known=new Map();
   return rows.map(p=>{
+   if(PlaceSearch.vietnamIsland(p))return true;
    if(p.country)return p.country.toUpperCase()==='VN';
    if(!needsBorder(p)||!vietnamBorders)return false;
    const key=p.lat+','+p.lng;
