@@ -38,6 +38,7 @@
  const autoRetry=t=>canRetry(t)&&t.province!=='Chỉ tên'&&!attempted.has(t);
  function assignPin(trip,hit){
   Object.assign(trip,{lat:hit.lat,lng:hit.lng,province:hit.province||hit.name});
+  if(hit.country)trip.country=hit.country.toUpperCase();
   delete trip.nameOnly;
  }
  function startBatch(items){
@@ -271,7 +272,7 @@
    }
    const added=rows.map((row,i)=>{
     const p=row.hits[row.index];
-    const trip=cleanTrip({nameOnly:p.lat===null&&!p.deferred,place:/^https?:/i.test(row.q)?p.name:row.q,province:p.province||p.name,lat:p.lat,lng:p.lng,visits:i||trips.length?row.visits:1});
+    const trip=cleanTrip({nameOnly:p.lat===null&&!p.deferred,place:/^https?:/i.test(row.q)?p.name:row.q,province:p.province||p.name,lat:p.lat,lng:p.lng,country:p.country,visits:i||trips.length?row.visits:1});
     if(p.deferred)attempted.add(trip);
     return trip;
    });

@@ -18,6 +18,34 @@
  const ease=x=>x*x*(3-2*x);
  const entries=()=>[...data];
  const validCoord=t=>t.lat!==null&&t.lng!==null&&Number.isFinite(t.lat)&&Number.isFinite(t.lng);
+ // Natural Earth 1:10m Admin 0, VNM. Only needed for pins without a country code.
+ let vietnamBorders;
+ function insideRing({lng:x,lat:y},ring){
+  let inside=false;
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+   const [a,b]=ring[i],[c,d]=ring[j];
+   if((b>y)!==(d>y)&&x<a+(c-a)*(y-b)/(d-b))inside=!inside;
+  }
+  return inside;
+ }
+ async function vietnamStops(rows){
+  const needsBorder=p=>!p.country&&validCoord(p)&&p.lat>=8&&p.lat<=24&&p.lng>=102&&p.lng<=110;
+  if(!vietnamBorders&&rows.some(needsBorder)){
+   try{
+    const response=await fetch('./vietnam.json');
+    if(response.ok)vietnamBorders=await response.json();
+   }catch{/* A missing boundary file must not block the film. */}
+  }
+  const known=new Map();
+  return rows.map(p=>{
+   if(p.country)return p.country.toUpperCase()==='VN';
+   if(!needsBorder(p)||!vietnamBorders)return false;
+   const key=p.lat+','+p.lng;
+   if(!known.has(key))known.set(key,vietnamBorders.some(([outer,...holes])=>
+    insideRing(p,outer)&&!holes.some(hole=>insideRing(p,hole))));
+   return known.get(key);
+  });
+ }
  const demo=[
   ['Bến Thành',10.7725,106.6981],['Nhà thờ Đức Bà',10.7798,106.699],['Thảo Cầm Viên',10.787,106.7059],['Đà Nẵng',16.06778,108.22083],['Tokyo',35.68,139.69]
  ].map(([place,lat,lng],i)=>({place,province:['TP.HCM','TP.HCM','TP.HCM','Đà Nẵng','Tokyo'][i],lat,lng,date:'2026-0'+(i+1)+'-15',photos:[],sample:true}));
@@ -129,6 +157,18 @@
  }
  function coverImage(img,x,y,w,h){if(!img)return;const s=Math.max(w/img.naturalWidth,h/img.naturalHeight);const sw=w/s,sh=h/s;
   ctx.save();roundRect(x,y,w,h,22);ctx.clip();ctx.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,x,y,w,h);ctx.restore();
+ }
+ function vietnamFlag(x,y){
+  ctx.save();ctx.translate(x,y);
+  ctx.shadowColor='#0009';ctx.shadowBlur=8;
+  ctx.fillStyle='#da251d';ctx.fillRect(0,0,60,40);
+  ctx.shadowBlur=0;ctx.strokeStyle='#ffffff66';ctx.lineWidth=1;ctx.strokeRect(0,0,60,40);
+  ctx.beginPath();
+  for(let i=0;i<10;i++){
+   const angle=i*Math.PI/5-Math.PI/2,r=i%2?12*.381966:12;
+   ctx.lineTo(30+r*Math.cos(angle),20+r*Math.sin(angle));
+  }
+  ctx.closePath();ctx.fillStyle='#ffff00';ctx.fill();ctx.restore();
  }
  function drawCredit(seconds=0){
   const label='BY BẢO DUY';
@@ -574,7 +614,9 @@
    ctx.fillStyle=accent;ctx.fillRect(left,1011,(674-left)*t,3);
    disk(left+(674-left)*t,1012,5,accent);
    txt(String(index+1).padStart(2,'0')+'  /  '+rows.length,left,1060,23,'#fff');
-   txt((row.visit?'Lần '+row.visit+'/'+row.visits+' · ':'')+row.place,left,1124,43,'#fff',675-left);
+   const nameX=left+(opt.vn[index]?74:0);
+   if(opt.vn[index])vietnamFlag(left,1088);
+   txt((row.visit?'Lần '+row.visit+'/'+row.visits+' · ':'')+row.place,nameX,1124,43,'#fff',675-nameX);
    txt(schematic?'Chưa xác định vị trí · Không tính km':moving?(current.road?'Tuyến ô tô  ·  OSRM':current.car?'Ô tô  ·  Tuyến minh họa':'Máy bay  ·  Đường chim bay'):row.province,left,1168,22,'#d6e5ec',675-left);
    ctx.restore();
   }
@@ -858,7 +900,8 @@
    if(mode.cancel)return;
    const length=3.7+rows.length*duration+outro, multiplier=rate(),total=filmLength(length,multiplier);
    if(audioBuffer&&!record)musicBlock(total);
-   const [images]=await Promise.all([loadImages(rows),Promise.race([ready,sleep(4500)]),Promise.race([landReady,sleep(4000)]),fontReady]);if(mode.cancel)return;
+   const [images,vn]=await Promise.all([loadImages(rows),vietnamStops(rows),Promise.race([ready,sleep(4500)]),Promise.race([landReady,sleep(4000)]),fontReady]);if(mode.cancel)return;
+   opt.vn=vn;
    const f=pointFrame(rows);
    mode.controller=new AbortController();
    const timeout=setTimeout(()=>mode.controller.abort(),15000);
