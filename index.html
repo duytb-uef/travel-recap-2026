@@ -11,10 +11,11 @@
 <script defer src="./orb.js?v=enchance1"></script>
 <script defer src="./places.js?v=islands1"></script>
 <script defer src="./route.js?v=names1"></script>
-<script defer src="./app.js?v=vn1"></script>
+<script defer src="./app.js?v=scenery2"></script>
 <script defer src="./earth.js"></script>
 <script defer src="./journey.js?v=travel2"></script>
-<script defer src="./video.js?v=islands1"></script>
+<script defer src="./arrival.js?v=1"></script>
+<script defer src="./video.js?v=scene3d1"></script>
 <link rel='stylesheet' href='./studio.css?v=enchance4'>
 <script defer src="./schedule-parser.js?v=trips2"></script>
 <script defer src="./schedule.js?v=vn1"></script></head>
@@ -74,6 +75,7 @@
      <div id="matches" aria-live="polite"></div>
      <small id="hint">Chọn kết quả để tự ghim. Từ khóa được gửi tới <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> (© OpenStreetMap) và <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Link bản đồ đầy đủ có ghim được đọc ngay trên máy.</small>
      <div class="row"><label>Tỉnh / thành<input name="province" maxlength="80" placeholder="Tự điền khi chọn"></label><label id="visit-label" hidden>Số lần đi<input name="visits" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" placeholder="1"></label></div>
+     <label>Hiệu ứng khi đến<select name="scenery"><option value="">Tự động theo tên địa điểm</option><option value="airport">Sân bay · Đường băng</option><option value="beach">Biển · Cây dừa</option><option value="mountain">Núi · Đỉnh núi</option><option value="city">Thành phố · Cao ốc</option><option value="home">Nhà · Mái nhà</option></select></label>
      <details id="more"><summary>Ảnh và ghi chú</summary><div class="form-grid">
         <label>Chủ đề<select name="category"><option value="Khám phá">Khám phá</option><option value="Đi chơi">Đi chơi</option><option value="Ăn uống">Ăn uống</option><option value="Công việc">Công việc</option><option value="Kỷ niệm">Kỷ niệm</option><option value="Khác">Khác</option></select></label>
         <input name="lat" type="hidden"><input name="lng" type="hidden"><input name="country" type="hidden">

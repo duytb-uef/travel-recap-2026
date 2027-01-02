@@ -292,17 +292,18 @@
   }
   ctx.restore();
  }
- function beacon(x,y,color,q){
-  if(q<=0||q>=1)return;
-  ctx.save();ctx.globalAlpha*=Math.sin(Math.PI*q);
-  const glow=ctx.createRadialGradient(x,y,0,x,y,80);
-  glow.addColorStop(0,color+'aa');glow.addColorStop(1,color+'00');
-  disk(x,y,80,glow);
-  ctx.lineWidth=3;ctx.strokeStyle=color;
-  ctx.beginPath();ctx.arc(x,y,12+64*q,0,tau);ctx.stroke();
-  ctx.lineWidth=1.5;ctx.strokeStyle='#fff';
-  ctx.beginPath();ctx.arc(x,y,9+42*q,0,tau);ctx.stroke();
-  ctx.restore();
+ function sceneryFor(row){
+  if(row.scenery)return row.scenery;
+  const name=normalize(row.place).replace(/[^a-z0-9]+/g,' ').trim();
+  // Airport names take precedence over coastal cities and mountain ranges.
+  if(/\b(san bay|cang hang khong|phi truong|airport|airfield|aeropuerto|aeroport|sb|tan son nhat|noi bai|lien khuong|phu bai|cat bi|chu lai|tho xuan|suvarnabhumi|changi|narita|haneda|incheon)\b/.test(name)
+   || /^(sgn|han|dad|cxr|pqc|dli|hui|hph|vca|vdo|uih|tbb|vcs|vii|bmv|pxu|vdh|vcl|thd|din|vkg|cah|sin|bkk|icn|nrt|hnd|lhr|jfk|lax|cdg|hkg|kul)( t[1-4])?$/.test(name)
+   || /\b(SGN|HAN|DAD|CXR|PQC|DLI|HUI|HPH|VCA|VDO)\b/.test(row.place))return 'airport';
+  if(/^(nha|minh ve nha|nha minh|nha toi|home)$/.test(name))return 'home';
+  if(/\b(nui|dinh ta xua|doi che|doi thong|deo|cao nguyen|mountain|mount|peak|fansipan|phan xi pang|ba na hills|langbiang|lang biang)\b/.test(name))return 'mountain';
+  if(/^dao (?!tao\b)/.test(name)||/\b(bai bien|bai tam|bien|quan dao|dao ngoc|beach|island|ocean|vung tau|phu quoc|nha trang|mui ne|phan thiet|quy nhon|ha long|cat ba|con dao|ly son|my khe|ho tram|sam son|cua lo|cam ranh|cu lao cham|bali|phuket|maldives)\b/.test(name.replace(/\b(dien bien|bien hoa|long bien|bien phong)\b/g,'')))return 'beach';
+  if(/\b(sa pa|sapa|da lat|moc chau|ha giang|tam dao|ba vi|ta xua|mang den|mu cang chai|himalaya|alps)\b/.test(name))return 'mountain';
+  return 'city';
  }
  // Sample only the visible tail of the projected arc, even during deep zooms.
  function contrails(point,t,scale,color){
@@ -439,9 +440,14 @@
   const schematic=!current||(index>0&&!current.prev);
   const moving=current?.prev&&current.km>.001;
   const climbs=moving&&(current.prev.radius||info.initial)>current.radius*8;
-  // Travel through the entire leg, including the frames either side of a turn.
+  // Keep the camera on the pin for the last part of each leg.
+  const scenery=sceneryFor(rows[index]);
+  const travelShare=scenery==='airport' ? .46 : .61;
+  const travel=clamp(local/travelShare,0,1);
+  const arrival=moving?(local-travelShare)/(1-travelShare):local;
+  const presenting=!final&&arrival>0&&arrival<1;
   // On a large zoom-out, move slowly until the long route fits in view.
-  const t=climbs?local**3*(4-3*local):smooth(local);
+  const t=climbs?travel**3*(4-3*travel):smooth(travel);
   const lift=Math.sin(Math.PI*t);
   const enter=smooth(local/.15),leave=smooth((1-local)/.15);
   const arrived=last?.v||first?.v||info.center;
@@ -553,15 +559,19 @@
    }
    for(const s of pins.values()){
     const [x,y,z]=pos(s.v);if(z<=0||x<0||x>720||y<0||y>1280)continue;
-    if(!final&&s===current)beacon(x,y,s.color,moving?(local-.72)/.28:local/.45);
+    if(presenting&&s===current)continue;
     disk(x,y,9,'white');disk(x,y,6,s.color);
     if(s===current||s===first){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,15+5*Math.sin(elapsed*5),0,tau);ctx.stroke();}
    }
    const labels=[],labeled=new Set();
-   const aircraft=moving&&!final?along(current,current.path(t),t):null;
+   const aircraft=moving&&!final&&travel<1?along(current,current.path(t),t):null;
+   if(current&&presenting){
+    const [x,y]=pos(current.v);
+    drawArrival(ctx,x,y,arrival,scenery);
+   }
    if(final)ctx.globalAlpha*=1-smooth((elapsed-end)/.46);
    for(const s of new Set([last,last?.prev,first,...(final?seen:[])])){
-    if(!s||labels.length>=5)continue;
+    if(!s||labels.length>=5||(presenting&&s!==current))continue;
     const key=s.p.lat+','+s.p.lng;
     if(labeled.has(key))continue;
     const [x,y,z]=pos(s.v);
@@ -569,10 +579,12 @@
     const nearby=seen.some(o=>o!==s&&Math.hypot(pos(o.v)[0]-x,pos(o.v)[1]-y)<26);
     if(nearby&&s!==first&&s!==last&&!final)continue;
     // Place the destination label beyond the approach, not over the aircraft.
-    const above=s===last&&aircraft
+    const above=s===last&&moving&&!final
      ?along(current,current.path(.91),.91)[1]>=y
      :s===last||seen.some(o=>o!==s&&pos(o.v)[1]>y+12&&Math.abs(pos(o.v)[0]-x)<220);
-    const py=(above?[y-118,y-175,y+64]:[y+64,y+121,y-118]).find(v=>v>=210&&v<970&&!labels.some(([lx,ly])=>Math.abs(lx-x)<260&&Math.abs(ly-v)<63));
+    const top=s===current&&!final?y-300:y-118;
+    const below=s===current&&!final?y+(scenery==='airport'?144:100):y+64;
+    const py=(above?[top,top-57,below]:[below,below+57,top]).find(v=>v>=210&&v<970&&!labels.some(([lx,ly])=>Math.abs(lx-x)<260&&Math.abs(ly-v)<63));
     if(py===undefined)continue;
     labeled.add(key);
     ctx.save();
@@ -583,11 +595,11 @@
     }
     tag(s.p.place,x,py,s===last);labels.push([x,py]);ctx.restore();
    }
-   if(moving&&!final){
+   if(aircraft){
     const [x,y,z]=aircraft,lo=clamp(t-.009,0,1),hi=clamp(t+.009,0,1);
     const a=along(current,current.path(lo),lo),b=along(current,current.path(hi),hi);
     if(z>0){
-     const scale=enter*leave*(current.car?1:.8+.39*lift);
+     const scale=enter*smooth((1-travel)/.13)*(current.car?1:.8+.39*lift);
      if(!current.car&&scale>0)contrails(u=>along(current,current.path(u),u),t,scale,current.color);
      vehicle(x,y,Math.atan2(b[1]-a[1],b[0]-a[0]),current.car,current.color,scale);
     }
@@ -600,6 +612,8 @@
    centerText(index?rows[index-1].place+'  →  '+row.place:row.place,110+16*(leave-enter),36);
    ctx.restore();
    if(schematic){
+    // Use a standalone illustration without placing a pin on the globe.
+    drawArrival(ctx,360,cy,local,scenery);
     // A name alone is not a position. Never invent a trajectory or distance.
     const missing=rows.slice(Math.max(0,index-1),index+1).filter(p=>!validCoord(p));
     ctx.save();ctx.globalAlpha=enter*leave;
