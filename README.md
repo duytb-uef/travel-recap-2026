@@ -27,7 +27,7 @@ Mỗi điểm đến mặc định đi một lần. Nhập số từ 1 đến 99
 5. Xuất `trips.json`. Thay file này trong repo, commit & push. Khi Pages triển khai xong, khách truy cập sẽ thấy nội dung mới.
 6. Có thể nhập lại JSON để khôi phục hoặc tiếp tục trên thiết bị khác. Nếu muốn nhập các ảnh lớn giữ nguyên chất lượng, đặt file ở thư mục `images/` và dùng đường dẫn ảnh trong JSON.
 
-**Lưu ý về riêng tư:** GitHub Pages có thể công khai nội dung đã commit, bao gồm ảnh và tọa độ. Chỉ đưa lên những nơi và hình ảnh bạn muốn chia sẻ. Không đưa địa chỉ nhà, thông tin cá nhân nhạy cảm, token hoặc mật khẩu vào repository. Nút Tìm gửi từ khóa địa danh đến Photon và Open-Meteo. Ghim trực tiếp không cần dịch vụ tìm tên.
+**Lưu ý về riêng tư:** GitHub Pages có thể công khai nội dung đã commit, bao gồm ảnh và tọa độ. Chỉ đưa lên những nơi và hình ảnh bạn muốn chia sẻ. Không đưa địa chỉ nhà, thông tin cá nhân nhạy cảm, token hoặc mật khẩu vào repository. Recap gửi tên địa điểm đến Photon và Open-Meteo khi tìm kiếm, thử lại các tên chưa có kết quả và tự tra điểm thiếu tọa độ khi mở bản nháp. Điểm chủ động lưu chỉ tên được bỏ qua. Với bản nháp cũ ghi “Chỉ tên”, dùng nút tìm cả nhóm nếu muốn tra cứu. Ghim trực tiếp không cần dịch vụ tìm tên.
 
 ## Triển khai trên GitHub Pages
 Tạo repository riêng `duytb-uef/travel-recap-2026` (không ghi đè repository có sẵn).

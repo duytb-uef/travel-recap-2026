@@ -794,6 +794,10 @@
   status.textContent='Video đã tạo xong ('+(mp4?'MP4':'WebM')+'). Xem lại và bấm Lưu video. '+(audioBuffer?'Đã ghép âm thanh.':'Video không có âm thanh.');
  }
  async function run(record,sample=false){
+  if(!sample&&window.pendingLocations){
+   status.textContent='Đang tìm các vị trí còn thiếu…';
+   await window.pendingLocations;
+  }
   if(mode.busy)return;const rows=Array.isArray(sample)?sample:(sample||(!record&&!data.length)?demo:entries());if(!rows.length){status.textContent='Chưa có địa điểm. Thêm địa điểm rồi thử lại.';return;}
   const file=soundFile.files[0];
   let stream=null,rec=null,chunks=[],recDone=null;

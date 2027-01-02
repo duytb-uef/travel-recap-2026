@@ -26,13 +26,81 @@
   const rival=hits.slice(1).some(p=>best.score-p.score<7&&Orb.distance([best.lat,best.lng],[p.lat,p.lng])>2000);
   return rival?-1:0;
  }
+ const privateLabel=q=>/^(nhà|nhà tôi|chỗ làm|công ty|trường|home|work)$/iu.test(q.trim());
+ const unsafeQuery=q=>/https?:|www\.|@|\d{8,}/i.test(q);
+ const attempted=new WeakSet(),stopped=new WeakSet();
+ const panel=$('#retry-places');
+ const notice=text('small','');
+ notice.setAttribute('role','status');
+ notice.style.display='block';
+ let batch=null;
+ const canRetry=t=>!hasCoord(t)&&!t.nameOnly&&!privateLabel(t.place)&&!unsafeQuery(t.place);
+ const autoRetry=t=>canRetry(t)&&t.province!=='Chỉ tên'&&!attempted.has(t);
+ function assignPin(trip,hit){
+  Object.assign(trip,{lat:hit.lat,lng:hit.lng,province:hit.province||hit.name});
+  delete trip.nameOnly;
+ }
+ function startBatch(items){
+  if(batch||!items.length)return;
+  const run=batch=new AbortController();
+  window.pendingLocations=resolveBatch(items,run).finally(()=>{
+   batch=null;window.pendingLocations=null;
+   retryPlaces();
+  });
+ }
+ async function resolveBatch(items,run){
+  const groups=new Map();
+  for(const t of items){
+   attempted.add(t);
+   const key=t.place.trim().toLowerCase();
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(t);
+  }
+  panel.replaceChildren(notice,button('Dừng tìm',()=>{
+   items.forEach(t=>stopped.add(t));
+   run.abort();
+  }));
+  let count=0,found=0,next=0;
+  for(const group of groups.values()){
+   if(next>Date.now())await new Promise(r=>setTimeout(r,next-Date.now()));
+   if(run.signal.aborted)break;
+   const active=t=>trips.includes(t)&&canRetry(t)&&fields.id.value!==t.id;
+   const first=group.find(active);
+   if(!first)continue;
+   notice.textContent='Đang tra qua Photon và Open-Meteo · '+(++count)+' / '+groups.size+' · '+first.place;
+   next=Date.now()+1150;
+   const task=new AbortController(),stop=()=>task.abort();
+   run.signal.addEventListener('abort',stop,{once:true});
+   const timer=setTimeout(stop,9000);
+   try{
+    const {hits}=await PlaceSearch.find(first.place,'auto',task.signal);
+    const hit=hits[suggested(first.place,hits)];
+    if(!hit||task.signal.aborted)continue;
+    for(const t of group)if(active(t)){assignPin(t,hit);found++;}
+   }catch{/* Keep unmatched places available for manual selection. */}
+   finally{clearTimeout(timer);run.signal.removeEventListener('abort',stop);}
+  }
+  let saved=true;
+  if(found){render();saved=await saveDraft();}
+  notice.textContent=(run.signal.aborted?'Đã dừng. ':'')+'Đã bổ sung '+found+' / '+items.length+' vị trí.'+(saved?'':' Chưa lưu được bản nháp.');
+ }
  function retryPlaces(){
-  const panel=$('#retry-places');panel.replaceChildren();
+  if(batch)return;
+  const pending=trips.filter(autoRetry);
+  if(pending.length){startBatch(pending);return;}
   const missing=new Set(trips.filter(t=>!hasCoord(t)).map(t=>t.place));
+  panel.replaceChildren();
+  if(notice.textContent)panel.append(notice);
   if(!missing.size)return;
-  panel.append(text('small','Chặng thiếu vị trí sẽ không vẽ đường hoặc tính km. Bấm tên để tra lại qua Photon và Open-Meteo.'));
+  panel.append(text('small','Chặng thiếu vị trí sẽ không vẽ đường hoặc tính km. Tra cứu gửi tên tới Photon và Open-Meteo.'));
+  const eligible=trips.filter(canRetry);
+  if(eligible.length){
+   const all=button('Tìm lại tất cả ('+eligible.length+')',()=>startBatch(trips.filter(canRetry)));
+   all.id='retry-all';panel.append(all);
+  }
   for(const name of missing){
    const retry=button('Tìm lại · '+name,async()=>{
+    if(unsafeQuery(name))return;
     retry.disabled=true;retry.textContent='Đang tìm '+name+'…';
     const task=new AbortController(),timer=setTimeout(()=>task.abort(),10000);
     try{
@@ -45,17 +113,20 @@
       return;
      }
      for(const trip of trips)if(!hasCoord(trip)&&trip.place===name){
-      Object.assign(trip,{lat:hit.lat,lng:hit.lng,province:hit.province||hit.name});
+      assignPin(trip,hit);
       if(fields.id.value===trip.id)resetForm();
      }
      render();await saveDraft();
     }catch{panel.append(text('small','Chưa tra được vị trí. Hãy thử lại.'));}
     finally{clearTimeout(timer);retry.disabled=false;retry.textContent='Tìm lại · '+name;}
    });
-   panel.append(retry);
+   if(!unsafeQuery(name))panel.append(retry);
   }
  }
  window.addEventListener('travel:changed',retryPlaces);
+ window.addEventListener('online',()=>{
+  if(!batch)startBatch(trips.filter(t=>canRetry(t)&&t.province!=='Chỉ tên'&&!stopped.has(t)));
+ });
  if(ready)retryPlaces();
  function summary(){
   const missing=rows.filter(row=>row.index<0).length;
@@ -152,12 +223,13 @@
    if(link!==null){
     row.hits=link?[link]:[];
     row.problem='Dùng tên địa điểm hoặc liên kết có ghim đầy đủ.';
-   }else if(/https?:|@|\d{8,}/i.test(row.q)){
+   }else if(unsafeQuery(row.q)){
     row.hits=[];row.problem='Hãy giữ lại tên địa điểm và bỏ thông tin khác.';
-   }else if(namesOnly.checked||/^(nhà|nhà tôi|chỗ làm|công ty|trường|home|work)$/iu.test(row.q)){
+   }else if(namesOnly.checked||privateLabel(row.q)){
     row.hits=[];
    }else{
-    if(!memo.has(row.q)){
+    if(!memo.has(row.q))for(let attempt=0;attempt<2;attempt++){
+     if(attempt)show('Đang tìm lại · '+row.q);
      if(next>Date.now())await new Promise(res=>setTimeout(res,next-Date.now()));
      if(signal.aborted)return;
      next=Date.now()+1150;
@@ -167,7 +239,7 @@
      try{
       const response=await PlaceSearch.find(row.q,'auto',task.signal);
       if(signal.aborted)return;
-      memo.set(row.q,response);
+      memo.set(row.q,response);if(response.hits.length)break;
      }catch{if(signal.aborted)return;memo.set(row.q,{hits:[]});}
      finally{clearTimeout(timer);signal.removeEventListener('abort',stop);}
     }
@@ -175,8 +247,11 @@
 
    }
    row.index=suggested(row.q,row.hits);
-   if(row.index<0&&!/https?:|@|\d{8,}/i.test(row.q)){
+   if(row.index<0&&!unsafeQuery(row.q)){
     const needsReview=row.hits.length>0||memo.has(row.q);
+    if(needsReview&&!row.hits.length){
+     row.hits.push({name:row.q,province:'Chưa xác định',lat:null,lng:null,address:'Tự tìm lại khi có mạng',deferred:true});
+    }
     row.hits.push({name:row.q,province:'Chỉ tên',lat:null,lng:null,address:'Chỉ tên, không vẽ đường'});
     // Let the user disambiguate instead of silently discarding coordinates.
     row.index=needsReview?-1:0;
@@ -196,7 +271,9 @@
    }
    const added=rows.map((row,i)=>{
     const p=row.hits[row.index];
-    return cleanTrip({place:/^https?:/i.test(row.q)?p.name:row.q,province:p.province||p.name,lat:p.lat,lng:p.lng,visits:i||trips.length?row.visits:1});
+    const trip=cleanTrip({nameOnly:p.lat===null&&!p.deferred,place:/^https?:/i.test(row.q)?p.name:row.q,province:p.province||p.name,lat:p.lat,lng:p.lng,visits:i||trips.length?row.visits:1});
+    if(p.deferred)attempted.add(trip);
+    return trip;
    });
    saving=true;cancel.hidden=true;
    trips=trips.concat(added);undoIds=added.map(t=>t.id);lastInput=paste.value;lastRows=rows;

@@ -28,7 +28,7 @@ function cleanTrip(t){
  if((lat===null)!==(lng===null) || (lat!==null&&(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180))) throw new Error('Tọa độ phải gồm cả vĩ độ và kinh độ hợp lệ.');
  const p = Array.isArray(t.photos)?t.photos:[];
  if(p.length>4 || p.some(v=>!photoValid(v))) throw new Error('Ảnh không hợp lệ hoặc quá 4 ảnh.');
- return {id:typeof t.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(t.id)?t.id:uid(),place:t.place.trim().slice(0,100),province:t.province.trim().slice(0,80),date:t.date,visits:visitCount(t.visits),category:categories.includes(t.category)?t.category:'Khác',lat,lng,note:typeof t.note==='string'?t.note.slice(0,1200):'',photos:p};
+ return {...(lat===null&&t.nameOnly===true?{nameOnly:true}:{}),id:typeof t.id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(t.id)?t.id:uid(),place:t.place.trim().slice(0,100),province:t.province.trim().slice(0,80),date:t.date,visits:visitCount(t.visits),category:categories.includes(t.category)?t.category:'Khác',lat,lng,note:typeof t.note==='string'?t.note.slice(0,1200):'',photos:p};
 }
 function validateData(data){
  if(!Array.isArray(data)) throw new Error('File JSON phải chứa danh sách địa điểm.');
@@ -194,7 +194,7 @@ if(editMode){
  form.onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(form));
  const nameOnly=e.submitter===$('#save-name')||(!f.lat&&!f.lng&&selectedName===f.place);
  if(!f.place.trim()||/^https?:/i.test(f.place)){findPlace();return;}
- if(nameOnly){f.lat=f.lng='';f.province='Chỉ tên';}
+ if(nameOnly){f.nameOnly=true;f.lat=f.lng='';f.province='Chỉ tên';}
  else if(!f.lat&&!f.lng){findPlace();return;}
  f.province=f.province.trim()||(nameOnly?'Chỉ tên':f.place);
  if(f.id)f.date=trips.find(t=>t.id===f.id)?.date;

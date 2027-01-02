@@ -10,13 +10,13 @@
 <script defer src="./orb.js?v=orbit1"></script>
 <script defer src="./places.js?v=mapfix1"></script>
 <script defer src="./route.js?v=names1"></script>
-<script defer src="./app.js?v=mapfix1"></script>
+<script defer src="./app.js?v=retry1"></script>
 <script defer src="./earth.js"></script>
 <script defer src="./journey.js?v=travel2"></script>
-<script defer src="./video.js?v=routefix1"></script>
-<link rel='stylesheet' href='./studio.css?v=travel2'>
+<script defer src="./video.js?v=retry1"></script>
+<link rel='stylesheet' href='./studio.css?v=retry1'>
 <script defer src="./schedule-parser.js?v=trips2"></script>
-<script defer src="./schedule.js?v=routefix1"></script></head>
+<script defer src="./schedule.js?v=retry1"></script></head>
 <body>
 <header class="topbar">
   <a class="brand" href="./"><span class="byline">by Bảo Duy</span></a>
@@ -63,7 +63,7 @@
      <button type="button" class="pill" id="make-route" disabled>Tạo hành trình →</button>
      <button type="button" class="outline" id="cancel-route" hidden>Hủy tìm kiếm</button>
      <button type="button" class="outline" id="undo-route" hidden>Hoàn tác lần thêm vừa rồi</button>
-     <small id="bulk-privacy">Web tra tên qua Photon và Open-Meteo, trừ khi chọn chỉ dùng tên. Điểm chưa xác định vẫn hiện trong clip. Chỉ tính km khi biết vị trí cả hai đầu chặng.</small>
+     <small id="bulk-privacy">Web tự thử lại nếu chưa tìm thấy tọa độ qua Photon và Open-Meteo, trừ khi chọn chỉ dùng tên. Điểm chưa xác định vẫn hiện trong clip. Chỉ tính km khi biết vị trí cả hai đầu chặng.</small>
     </section>
     <form id="trip-form" hidden>
      <input type="hidden" name="id">
