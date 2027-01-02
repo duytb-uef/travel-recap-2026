@@ -234,8 +234,6 @@ footer div{color:var(--white)}
  src:url("./fonts/fonts/Fz-Jaapokki-Regular.otf") format("opentype");
  font-weight:400;
  font-display:swap;
- /* The decorative capital Đ has a gap across the stem. */
- unicode-range:U+0000-010F,U+0111-10FFFF;
 }
 body,.brand .byline,#studio h1,.planner h2,#studio #matches button,
 .stats strong,.section-heading h2,.empty h3,.card h3{
@@ -245,7 +243,7 @@ body,.brand .byline,#studio h1,.planner h2,#studio #matches button,
 }
 body{font-synthesis:none}
 #studio h1 em,footer p{font-style:normal}
-#studio h1,.planner h2,.section-heading h2{text-transform:uppercase;font-weight:700}
+#studio h1,.planner h2,.section-heading h2{text-transform:uppercase;font-weight:400}
 #studio h1{font-size:clamp(44px,5.8vw,78px);padding-top:.17em}
 #studio small,#map-help,#video-status,#editor-status,#sound-info,.card .note{
  font-family:RecapSans,system-ui,sans-serif;
