@@ -246,7 +246,22 @@ body{font-synthesis:none}
 #studio h1 em,footer p{font-style:normal}
 #studio h1,.planner h2,.section-heading h2{text-transform:uppercase;font-weight:400}
 #studio h1{font-size:clamp(44px,5.8vw,78px);padding-top:.17em}
-input::file-selector-button{font:inherit}
+nav,.eyebrow,button,.pill,.outline,summary,legend,label,#step-title,
+.planner>strong,#linked-demo>strong,.transport-choice div>span,
+.stats span,.empty h3,#back-top,.place-option a{text-transform:uppercase}
+/* Keep typed text, place names, search results and selected values intact. */
+input,textarea,select,option,#matches button,#route-list button,
+#retry-places button:not(#retry-all){text-transform:none}
+input::file-selector-button{font:inherit;text-transform:uppercase}
+.brand{flex-shrink:0}
+#studio .video-buttons button{white-space:normal}
+#studio #example{flex-shrink:0}
+#bulk .check-label{display:flex;align-items:center;gap:8px;font-size:13px;margin:10px 0}
+#bulk .check-label input{flex:none;width:17px;height:17px;margin:0;accent-color:var(--ink)}
+@media(max-width:410px){
+ #entry-mode button,#studio #example,#studio label[for="schedule"]{font-size:12px}
+ nav{font-size:10px}
+}
 @media(max-width:800px){
  #studio h1{font-size:clamp(26px,7.6vw,54px)}
  #map-help{font-size:11px}
