@@ -11,12 +11,12 @@
 <script defer src="./orb.js?v=enchance1"></script>
 <script defer src="./places.js?v=islands1"></script>
 <script defer src="./route.js?v=names1"></script>
-<script defer src="./app.js?v=scenery2"></script>
+<script defer src="./app.js?v=order1"></script>
 <script defer src="./earth.js"></script>
 <script defer src="./journey.js?v=travel2"></script>
 <script defer src="./arrival.js?v=1"></script>
 <script defer src="./video.js?v=scene3d1"></script>
-<link rel='stylesheet' href='./studio.css?v=enchance4'>
+<link rel='stylesheet' href='./studio.css?v=order1'>
 <script defer src="./schedule-parser.js?v=trips2"></script>
 <script defer src="./schedule.js?v=vn1"></script></head>
 <body>
@@ -91,9 +91,14 @@
     </form>
    </section>
    <label class="check-label return-mode"><input type="checkbox" id="round-trip" checked> <span>Quay lại điểm xuất phát sau mỗi điểm đến</span></label>
-   <strong>Thứ tự hành trình</strong>
+   <div class="row route-heading">
+    <strong>Thứ tự hành trình</strong>
+    <button type="button" id="sort-trips" aria-controls="route-list" aria-pressed="false" hidden>Sắp xếp</button>
+   </div>
    <div id="retry-places"></div>
+   <small id="sort-help" hidden>Kéo tay nắm hoặc bấm ↑ ↓. Điểm đầu là nơi xuất phát. Các lượt lặp và lượt về sẽ tự cập nhật.</small>
    <div id="route-list"></div>
+   <small id="sort-status" role="status"></small>
    <h2 class="film-heading">Dựng phim</h2>
    <details id="audio-settings">
     <summary>Âm thanh cho video</summary>

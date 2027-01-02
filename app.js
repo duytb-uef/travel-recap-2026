@@ -36,7 +36,8 @@ function validateData(data){
  if(!Array.isArray(data)) throw new Error('File JSON phải chứa danh sách địa điểm.');
  const clean=data.map(cleanTrip); const ids=new Set();
  for(const t of clean){if(ids.has(t.id))t.id=uid();ids.add(t.id);}
- return clean.every(t=>t.date)?clean.sort((a,b)=>a.date.localeCompare(b.date)):clean;
+ // The saved array is the itinerary, including when every entry has a date.
+ return clean;
 }
 function openDB(){
  if(!dbPromise) dbPromise=new Promise((resolve,reject)=>{
@@ -96,7 +97,40 @@ function renderMap(filtered){
  places=filtered.filter(t=>hasCoord(t)&&!t.returning&&(!t.visit||t.visit===1));showPins();
  if(places.length)map.fit(places.map(t=>[t.lat,t.lng]));else map.set([14,106],0);
  $('#map-help').textContent=route.some(t=>!hasCoord(t))?'Chặng chỉ có tên sẽ hiện trong video minh họa.':'Kéo để xoay · Cuộn để phóng gần · ◎ Toàn cầu';
+ renderOrder();
+ if(!fields.id.value)$('#step-title').textContent=trips.length?'Điểm đến tiếp theo':'Điểm xuất phát';
+}
+const sortTrips=$('#sort-trips');
+let sorting=false;
+sortTrips.onclick=()=>{sorting=!sorting;renderOrder();};
+function renderOrder(){
  const list=$('#route-list');list.replaceChildren();
+ sortTrips.hidden=!editMode||trips.length<2;
+ if(sortTrips.hidden)sorting=false;
+ sortTrips.textContent=sorting?'Xong':'Sắp xếp';
+ sortTrips.setAttribute('aria-pressed',String(sorting));
+ $('#sort-help').hidden=!sorting;
+ $('#sort-status').textContent='';
+ list.classList.toggle('sorting',sorting);
+ if(sorting){
+  trips.forEach((trip,i)=>{
+   const row=text('div','','sort-stop');
+   const grip=text('span','⠿','sort-grip');
+   grip.setAttribute('aria-hidden','true');
+   grip.onpointerdown=e=>dragStop(e,list,row,trip);
+   const name=text('span',(i+1)+'. '+trip.place);
+   if(!i)name.append(text('small','Xuất phát'));
+   row.append(grip,name);
+   for(const step of [-1,1]){
+    const b=button(step<0?'↑':'↓',()=>moveStop(trip,i+step,step));
+    b.setAttribute('aria-label','Đưa '+trip.place+(step<0?' lên':' xuống'));
+    b.disabled=i+step<0||i+step>=trips.length;
+    row.append(b);
+   }
+   list.append(row);
+  });
+  return;
+ }
  if(!trips.length)list.textContent='Thêm hai địa điểm để nối đường bay.';
  for(const [i,t] of route.entries()){
   const b=button((i+1)+'. '+(t.returning?'↩ ':'')+t.place+(t.visit?' · lần '+t.visit+'/'+t.visits:'')+(hasCoord(t)?'':' · chỉ tên'),()=>{
@@ -105,7 +139,61 @@ function renderMap(filtered){
   if(t.returning)b.className='return-stop';
   list.append(b);
  }
- if(!fields.id.value)$('#step-title').textContent=trips.length?'Điểm đến tiếp theo':'Điểm xuất phát';
+}
+async function moveStop(trip,to,step){
+ const from=trips.indexOf(trip);
+ if(!editMode||!sorting||from<0||to<0||to>=trips.length||from===to)return;
+ trips.splice(from,1);
+ trips.splice(to,0,trip);
+ render();
+ const row=$('#route-list').children[to];
+ const controls=row.querySelectorAll('button');
+ const preferred=controls[step===1?1:0];
+ (preferred.disabled?row.querySelector('button:enabled'):preferred).focus({preventScroll:true});
+ row.scrollIntoView({block:'nearest'});
+ const saved=await saveDraft();
+ if(row.isConnected)$('#sort-status').textContent=saved
+  ?'Đã lưu '+trip.place+' ở vị trí '+(to+1)+'.'
+  :'Chưa lưu được thứ tự. Hãy xuất JSON để giữ thay đổi.';
+}
+function dragStop(e,list,row,trip){
+ if(!e.isPrimary||e.button!==0)return;
+ const grip=e.currentTarget,from=trips.indexOf(trip);
+ grip.setPointerCapture(e.pointerId);
+ row.classList.add('dragging');
+ let y=e.clientY,to=from,frame;
+ function targetIndex(){
+  const bounds=list.getBoundingClientRect();
+  const hit=document.elementFromPoint(bounds.left+20,Math.max(bounds.top+2,Math.min(y,bounds.bottom-2)))?.closest('.sort-stop');
+  return hit?.parentElement===list?Array.prototype.indexOf.call(list.children,hit):to;
+ }
+ function preview(){
+  if(!row.isConnected)return;
+  const bounds=list.getBoundingClientRect();
+  if(y<bounds.top+20)list.scrollTop-=7;
+  if(y>bounds.bottom-20)list.scrollTop+=7;
+  const next=targetIndex();
+  if(next!==to){
+   list.children[to].classList.remove('insert-before','insert-after');
+   to=next;
+   if(to!==from)list.children[to].classList.add(to<from?'insert-before':'insert-after');
+  }
+  frame=requestAnimationFrame(preview);
+ }
+ grip.onpointermove=event=>{if(event.pointerId===e.pointerId)y=event.clientY;};
+ grip.onlostpointercapture=grip.onpointerup=event=>{
+  if(event.pointerId!==e.pointerId)return;
+  cancelAnimationFrame(frame);
+  grip.onpointermove=grip.onlostpointercapture=grip.onpointerup=null;
+  row.classList.remove('dragging');
+  if(!row.isConnected)return;
+  list.children[to].classList.remove('insert-before','insert-after');
+  if(event.type==='pointerup'){
+   y=event.clientY;
+   moveStop(trip,targetIndex());
+  }
+ };
+ preview();
 }
 function updateVisitField(){
  const origin=!trips.length||fields.id.value===trips[0].id;
@@ -199,7 +287,11 @@ if(editMode){
  if(nameOnly){f.nameOnly=true;f.lat=f.lng='';f.province='Chỉ tên';}
  else if(!f.lat&&!f.lng){findPlace();return;}
  f.province=f.province.trim()||(nameOnly?'Chỉ tên':f.place);
- if(f.id)f.date=trips.find(t=>t.id===f.id)?.date;
+ if(f.id){
+  const original=trips.find(t=>t.id===f.id);
+  f.date=original?.date;
+  if(fields.visits.disabled)f.visits=original?.visits;
+ }
  try{const t=cleanTrip({...f,id:f.id||uid(),photos:[...photos]});const i=trips.findIndex(x=>x.id===t.id);if(i>=0)trips[i]=t;else trips.push(t);resetForm();$('#search').value='';$('#category-filter').value='';render();await saveDraft();}catch(err){status(err.message);}};
  $('#export-data').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(trips,null,2)+'\n'],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='trips.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Đã xuất JSON. Thay file trips.json trên GitHub để cập nhật bản công khai.');};
  $('#import-data').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const data=validateData(JSON.parse(await file.text()));if(trips.length&&!confirm('Thay toàn bộ bản nháp hiện tại bằng file JSON này? Hãy xuất bản sao trước nếu cần.'))return;trips=data;resetForm();render();await saveDraft();}catch(err){status('Không thể nhập: '+err.message);}};
