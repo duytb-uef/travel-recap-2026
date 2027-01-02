@@ -230,14 +230,15 @@ footer div{color:var(--white)}
 
 /* Keep the Recap faces separate for the video canvas. */
 @font-face{
- font-family:Jaapokki;
- src:url("./fonts/fonts/Fz-Jaapokki-Regular.otf") format("opentype");
+ font-family:JaapokkiEnchance;
+ src:url("./fonts/fonts/Fz-Jaapokki-Enchance.otf") format("opentype");
  font-weight:400;
  font-display:swap;
 }
 body,.brand .byline,#studio h1,.planner h2,#studio #matches button,
-.stats strong,.section-heading h2,.empty h3,.card h3{
- font-family:Jaapokki,RecapSans,system-ui,sans-serif;
+.stats strong,.section-heading h2,.empty h3,.card h3,.card-cover.no-photo,
+#coordinates,.orb-credit,button,input,select,option,textarea{
+ font-family:JaapokkiEnchance,RecapSans,system-ui,sans-serif;
  font-weight:400;
  letter-spacing:normal;
 }
@@ -245,9 +246,7 @@ body{font-synthesis:none}
 #studio h1 em,footer p{font-style:normal}
 #studio h1,.planner h2,.section-heading h2{text-transform:uppercase;font-weight:400}
 #studio h1{font-size:clamp(44px,5.8vw,78px);padding-top:.17em}
-#studio small,#map-help,#video-status,#editor-status,#sound-info,.card .note{
- font-family:RecapSans,system-ui,sans-serif;
-}
+input::file-selector-button{font:inherit}
 @media(max-width:800px){
  #studio h1{font-size:clamp(26px,7.6vw,54px)}
  #map-help{font-size:11px}

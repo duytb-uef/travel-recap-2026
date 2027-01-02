@@ -172,7 +172,7 @@
    points.forEach((point,i)=>{
     const q=point?.p&&xy(point.p);if(!q)return;
     ctx.beginPath();ctx.arc(...q,13,0,tau);ctx.fillStyle=i===selected?'#c54a21':'#123e37';ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke();
-    ctx.fillStyle='white';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(point.label,q[0],q[1]+4);
+    ctx.fillStyle='white';ctx.font='12px JaapokkiEnchance, system-ui';ctx.textAlign='center';ctx.fillText(point.label,q[0],q[1]+4);
    });
    credit.textContent='NASA Blue Marble';
    credit.href='https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/';
@@ -221,6 +221,7 @@
    else if(Math.hypot(...q)<=1)onPlace?.(cam.inverse(...q));
   };
   cvs.onpointercancel=()=>{drag=null;set(cam.center,cam.level);};
+  document.fonts?.load('12px JaapokkiEnchance').then(paint,()=>{});
   new ResizeObserver(paint).observe(host);set(cam.center,0);
   return {set,fit:pts=>set(...extent(pts)),update(p,l,i){points=p;line=lanes(l).map(lane=>({lane,path:trace([l[lane.index],l[lane.index+1]],lane.count>1?48:1)}));selected=i;paint();},async snapshot(){await waiting;return {cam,base};}};
  }
