@@ -192,8 +192,66 @@
   txt(name,x+20,y+35,26,'white',700,false,width-40);ctx.restore();
   return [x,y,width];
  }
- function vehicle(x,y,angle,road,color){
+ // Work in scene time so scrubbing, playback and offline encoding agree.
+ function zoomLight(phase,direction){
+  if(phase<=0||phase>=1)return;
+  const strength=Math.sin(Math.PI*phase)**2;
+  ctx.save();ctx.translate(360,636);
+  ctx.lineWidth=1.6;
+  for(let i=0;i<52;i++){
+   const a=i*2.39996,d=(i*.618+phase*direction+1)%1;
+   const r=235+d*485,x=Math.cos(a),y=Math.sin(a);
+   const tip=r+(24+i%7*9)*strength;
+   ctx.strokeStyle=i%5?'#b2eaff':'#ffda88';
+   ctx.globalAlpha=.36*strength*Math.sin(d*Math.PI);
+   ctx.beginPath();ctx.moveTo(x*r,y*r);ctx.lineTo(x*tip,y*tip);ctx.stroke();
+  }
+  ctx.restore();
+ }
+ function beacon(x,y,color,q){
+  if(q<=0||q>=1)return;
+  ctx.save();ctx.globalAlpha*=Math.sin(Math.PI*q);
+  const glow=ctx.createRadialGradient(x,y,0,x,y,80);
+  glow.addColorStop(0,color+'aa');glow.addColorStop(1,color+'00');
+  disk(x,y,80,glow);
+  ctx.lineWidth=3;ctx.strokeStyle=color;
+  ctx.beginPath();ctx.arc(x,y,12+64*q,0,tau);ctx.stroke();
+  ctx.lineWidth=1.5;ctx.strokeStyle='#fff';
+  ctx.beginPath();ctx.arc(x,y,9+42*q,0,tau);ctx.stroke();
+  ctx.restore();
+ }
+ // Sample only the visible tail of the projected arc, even during deep zooms.
+ function contrails(point,t,scale,color){
+  const head=point(t),tail=[head];
+  let length=0;
+  for(let i=1;i<=34&&length<210;i++){
+   const u=Math.max(0,t-i*.012),p=point(u),last=tail.at(-1);
+   if(p[2]<=0)break;
+   const step=Math.hypot(p[0]-last[0],p[1]-last[1]);
+   if(step>.01){length+=step;tail.push(p);}
+   if(!u)break;
+  }
+  if(length<12)return;
+  ctx.save();
+  const end=tail.at(-1),ink=ctx.createLinearGradient(...head.slice(0,2),...end.slice(0,2));
+  ink.addColorStop(0,'#ffffff');ink.addColorStop(.38,color+'d0');ink.addColorStop(1,color+'00');
+  ctx.strokeStyle=ink;ctx.lineWidth=2.7;
+  for(const side of [-1,1]){
+   ctx.beginPath();
+   tail.forEach(([x,y],i)=>{
+    const a=tail[Math.max(0,i-1)],b=tail[Math.min(i+1,tail.length-1)];
+    const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const gap=scale*(13+13*i/tail.length)*side;
+    ctx.lineTo(x-Math.sin(angle)*gap,y+Math.cos(angle)*gap);
+   });
+   ctx.stroke();
+  }
+  ctx.restore();
+ }
+ function vehicle(x,y,angle,road,color,scale=1){
+  if(scale<=0)return;
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.shadowColor='#000c';ctx.shadowBlur=12;ctx.shadowOffsetY=5;
+  ctx.scale(scale,scale);
   if(road){
    ctx.fillStyle='#07152a';roundRect(-28,-17,56,34,12);ctx.fill();
    ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.fillStyle='#fff';roundRect(-25,-14,50,28,9);ctx.fill();
@@ -201,7 +259,15 @@
    ctx.fillStyle=color;roundRect(-12,-11,15,22,4);ctx.fill();
    for(const dy of [-9,9]){disk(-24,dy,3,'#ff4b38');disk(23,dy,3,'#fffbb2');}
   }else{
-   ctx.fillStyle='white';ctx.fill(new Path2D('M42 0 Q42 -6 30 -6 L10 -7 -11 -37 -18 -37 -9 -6 -30 -4 -39 -15 -43 -15 -39 0 -43 15 -39 15 -30 4 -9 6 -18 37 -11 37 10 7 30 6 Q42 6 42 0'));
+   const hull=ctx.createLinearGradient(0,-37,0,37);
+   for(const [u,c] of [[0,color],[.12,'#deefff'],[.48,'white'],[.6,'#bed7e7'],[.92,'#f5fbff'],[1,color]])hull.addColorStop(u,c);
+   ctx.fillStyle=hull;ctx.fill(new Path2D('M42 0 Q42 -6 30 -6 L10 -7 -11 -37 -18 -37 -9 -6 -30 -4 -39 -15 -43 -15 -39 0 -43 15 -39 15 -30 4 -9 6 -18 37 -11 37 10 7 30 6 Q42 6 42 0'));
+   ctx.shadowColor='transparent';
+   ctx.fillStyle='#163550';ctx.fill(new Path2D('M30 -4 Q36 0 30 4 L34 4 Q40 0 34 -4Z'));
+   for(const side of [-1,1]){
+    ctx.fillStyle='#eff8ff';roundRect(-6,side*14-2.6,15,5.2,2.5);ctx.fill();
+    disk(-14,side*36,2.4,side<0?'#ff6f68':'#50ffc6');
+   }
    ctx.fillStyle=color;ctx.fillRect(-30,-3,20,6);
   }
   ctx.restore();
@@ -272,7 +338,9 @@
   const climbs=moving&&(current.prev.radius||info.initial)>current.radius*8;
   // Travel through the entire leg, including the frames either side of a turn.
   // On a large zoom-out, move slowly until the long route fits in view.
-  const t=climbs?local**3*(4-3*local):blend(local,smooth(local),.48);
+  const t=climbs?local**3*(4-3*local):smooth(local);
+  const lift=Math.sin(Math.PI*t);
+  const enter=smooth(local/.15),leave=smooth((1-local)/.15);
   const arrived=last?.v||first?.v||info.center;
   const exit=smooth((elapsed-end)/1.92),collapse=smooth((elapsed-end-.48)/.89);
   const symbolic=schematic&&!final&&elapsed>=intro;
@@ -289,9 +357,9 @@
   }else if(moving){
    const start=current.prev.i>0&&!current.prev.prev?sphereRadius:current.prev.radius||info.initial;
    R=zoomTo(start,current.radius,smooth(local/.44));
-   R*=1+.11*Math.sin(t*Math.PI);
-   const lead=current.path(clamp(t+.12,0,1));
-   focus=leg(focus,lead)(.45*Math.sin(t*Math.PI));
+   R*=1-.16*lift;
+   const lead=current.path(clamp(t+Math.min(.18,150/(R*current.km/6371)),0,1));
+   focus=leg(focus,lead)(.78*lift);
   }
   const spin=-1.04*(1-smooth(elapsed/2.35))+(!stops.length?elapsed*.095:0);
   const lon=Math.atan2(focus[0],focus[2])+spin,lat=Math.asin(clamp(focus[1],-1,1));
@@ -318,6 +386,9 @@
   const gradient=ctx.createLinearGradient(0,0,0,1280);
   for(const [n,col] of [[0,'#031020da'],[.23,'#05162a12'],[.66,'#05162a09'],[1,'#030e1bea']])gradient.addColorStop(n,col);
   ctx.fillStyle=gradient;ctx.fillRect(0,0,720,1280);
+  if(elapsed<intro)zoomLight((elapsed-1.36)/(intro-1.36),1);
+  else if(final)zoomLight(exit,-1);
+  else if(climbs)zoomLight(local/.44,-1);
   const pos=v=>[360+R*dot(v,right),cy-R*dot(v,north),dot(v,front)];
   function along(s,v,q){
    return Orb.bend(pos(v),pos(s.prev.v),pos(s.v),q,s.lane,s.road?'road':'flight');
@@ -354,15 +425,33 @@
      continue;
     }
     const width=s===current?6:clamp((s.road?68:145)/s.lane.count,1,4.5);
+    if(s===current&&!final){
+     ctx.save();ctx.strokeStyle=s.color;
+     ctx.globalAlpha*=.13;ctx.lineWidth=22;ctx.stroke();
+     ctx.globalAlpha*=2;ctx.lineWidth=12;ctx.stroke();
+     ctx.restore();
+    }
     ctx.strokeStyle='#07102390';ctx.lineWidth=width+3;ctx.stroke();
-    ctx.strokeStyle=s.color;ctx.lineWidth=width;ctx.stroke();ctx.restore();
+    ctx.strokeStyle=s.color;ctx.lineWidth=width;ctx.stroke();
+    if(s===current&&!final){
+     ctx.strokeStyle='#ffffffe0';ctx.lineWidth=1.7;ctx.stroke();
+     if(!s.road&&R*s.km/6371<2800){
+      pen=false;ctx.beginPath();vertex(s.path(t),t);
+      for(let k=0;k<s.steps.length;k++)if(s.steps[k]>t)vertex(s.trail[k],s.steps[k]);
+      ctx.globalAlpha*=.68*enter;ctx.setLineDash([5,12]);ctx.lineDashOffset=-elapsed*28;
+      ctx.strokeStyle='#ffffff';ctx.lineWidth=2.5;ctx.stroke();
+     }
+    }
+    ctx.restore();
    }
    for(const s of pins.values()){
     const [x,y,z]=pos(s.v);if(z<=0||x<0||x>720||y<0||y>1280)continue;
+    if(!final&&s===current)beacon(x,y,s.color,moving?(local-.72)/.28:local/.45);
     disk(x,y,9,'white');disk(x,y,6,s.color);
     if(s===current||s===first){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,15+5*Math.sin(elapsed*5),0,tau);ctx.stroke();}
    }
    const labels=[],labeled=new Set();
+   const aircraft=moving&&!final?along(current,current.path(t),t):null;
    if(final)ctx.globalAlpha*=1-smooth((elapsed-end)/.46);
    for(const s of new Set([last,last?.prev,first,...(final?seen:[])])){
     if(!s||labels.length>=5)continue;
@@ -372,41 +461,60 @@
     if(z<=0||x<0||x>720||y<210||y>1020)continue;
     const nearby=seen.some(o=>o!==s&&Math.hypot(pos(o.v)[0]-x,pos(o.v)[1]-y)<26);
     if(nearby&&s!==first&&s!==last&&!final)continue;
-    const above=s===last||seen.some(o=>o!==s&&pos(o.v)[1]>y+12&&Math.abs(pos(o.v)[0]-x)<220);
+    // Place the destination label beyond the approach, not over the aircraft.
+    const above=s===last&&aircraft
+     ?along(current,current.path(.91),.91)[1]>=y
+     :s===last||seen.some(o=>o!==s&&pos(o.v)[1]>y+12&&Math.abs(pos(o.v)[0]-x)<220);
     const py=(above?[y-118,y-175,y+64]:[y+64,y+121,y-118]).find(v=>v>=210&&v<970&&!labels.some(([lx,ly])=>Math.abs(lx-x)<260&&Math.abs(ly-v)<63));
     if(py===undefined)continue;
     labeled.add(key);
-    tag(s.p.place,x,py,s===last);labels.push([x,py]);
+    ctx.save();
+    if(aircraft){
+     const dx=Math.max(0,Math.abs(aircraft[0]-x)-174);
+     const dy=Math.max(0,Math.abs(aircraft[1]-py-25)-26);
+     ctx.globalAlpha*=smooth((Math.hypot(dx,dy)-22)/35);
+    }
+    tag(s.p.place,x,py,s===last);labels.push([x,py]);ctx.restore();
    }
    if(moving&&!final){
-    const [x,y,z]=along(current,current.path(t),t),lo=clamp(t-.009,0,1),hi=clamp(t+.009,0,1);
+    const [x,y,z]=aircraft,lo=clamp(t-.009,0,1),hi=clamp(t+.009,0,1);
     const a=along(current,current.path(lo),lo),b=along(current,current.path(hi),hi);
-    if(z>0)vehicle(x,y,Math.atan2(b[1]-a[1],b[0]-a[0]),current.road,current.color);
+    if(z>0){
+     const scale=enter*leave*(current.road?1:.8+.39*lift);
+     if(!current.road&&scale>0)contrails(u=>along(current,current.path(u),u),t,scale,current.color);
+     vehicle(x,y,Math.atan2(b[1]-a[1],b[0]-a[0]),current.road,current.color,scale);
+    }
    }
    ctx.restore();
   }
   if(elapsed>=intro&&!final){
    const row=rows[index];
-   centerText(index?rows[index-1].place+'  →  '+row.place:row.place,110,36);
+   ctx.save();ctx.globalAlpha=enter*leave;
+   centerText(index?rows[index-1].place+'  →  '+row.place:row.place,110+16*(leave-enter),36);
+   ctx.restore();
    if(schematic&&index){
     // An orbit outside the globe indicates progress without inventing a map pin.
     ctx.save();ctx.lineCap='round';
     const angle=Math.PI*(1+t);
     ctx.strokeStyle='#ffffff50';ctx.lineWidth=3;
     ctx.beginPath();ctx.arc(360,cy,338,Math.PI,tau);ctx.stroke();
-    ctx.strokeStyle='#ffdc6b';ctx.lineWidth=5;
+    ctx.strokeStyle='#ffdc6b';ctx.lineWidth=5;ctx.shadowColor='#ffbf51';ctx.shadowBlur=12;
     ctx.beginPath();ctx.arc(360,cy,338,Math.PI,angle);ctx.stroke();
-    disk(360+338*Math.cos(angle),cy+338*Math.sin(angle),8,'#ffdc6b');
+    vehicle(360+338*Math.cos(angle),cy+338*Math.sin(angle),angle+Math.PI/2,false,'#ffdc6b',.64*enter*leave);
     ctx.restore();
    }
    if(showKm&&!schematic)centerText(amount(distanceAt(last,moving?t:1)),174,49,'#ffdc6b');
-   if(images[index]){
-    ctx.save();ctx.globalAlpha=smooth(local/.2);coverImage(images[index],46,978,180,180);ctx.restore();
-   }
+   ctx.save();ctx.globalAlpha=enter*leave;ctx.translate(0,32*(leave-enter));
+   if(images[index])coverImage(images[index],46,978,180,180);
    const left=images[index]?250:44;
+   const accent=current?.color||'#ffdc6b';
+   ctx.fillStyle='#ffffff52';ctx.fillRect(left,1011,674-left,3);
+   ctx.fillStyle=accent;ctx.fillRect(left,1011,(674-left)*t,3);
+   disk(left+(674-left)*t,1012,5,accent);
    txt(String(index+1).padStart(2,'0')+'  /  '+rows.length,left,1060,23,'#fff',700);
    txt((row.visit?'Lần '+row.visit+'/'+row.visits+' · ':'')+row.place,left,1124,43,'#fff',700,false,675-left);
    txt(schematic?'Chưa xác định vị trí · Không tính km':moving?(current.road?'Tuyến ô tô  ·  OSRM':'Đường chim bay'):row.province,left,1168,22,'#d6e5ec',600,false,675-left);
+   ctx.restore();
   }
   if(final){
    if(last&&collapse>0){
