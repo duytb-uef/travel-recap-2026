@@ -129,12 +129,45 @@
  function coverImage(img,x,y,w,h){if(!img)return;const s=Math.max(w/img.naturalWidth,h/img.naturalHeight);const sw=w/s,sh=h/s;
   ctx.save();roundRect(x,y,w,h,22);ctx.clip();ctx.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,x,y,w,h);ctx.restore();
  }
- function drawCredit(){
+ function drawCredit(seconds=0){
+  const label='BY BẢO DUY';
+  const travel=smooth((seconds-2.05)/1.2);
   ctx.save();
   font(24);
-  ctx.textAlign='right';ctx.textBaseline='alphabetic';
-  ctx.shadowColor='#031123';ctx.shadowBlur=6;
-  ctx.fillStyle='#ffe6aa';ctx.fillText('BY BẢO DUY',682,49);
+  const startX=682-ctx.measureText(label).width/2;
+  ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  if(travel>0){
+   // Stay near the right edge until the credit clears the distance counter.
+   const grow=smooth((travel-.32)/.68);
+   const x=blend(startX,360,travel*travel),y=blend(49,640,travel);
+   const pulse=Math.sin(Math.PI*smooth((seconds-3.03)/.55));
+   ctx.fillStyle='rgba(1,9,23,'+(.54*grow)+')';ctx.fillRect(0,0,720,1280);
+   ctx.translate(x,y);
+   ctx.scale(1+grow*(2.14+.11*pulse),1+grow*(2.14+.11*pulse));
+   const metrics=ctx.measureText(label);
+   ctx.translate(0,grow*(metrics.actualBoundingBoxAscent-metrics.actualBoundingBoxDescent)/2);
+  }else ctx.translate(startX,49);
+  ctx.shadowColor='#031123';ctx.shadowBlur=6+travel*12;
+  ctx.fillStyle='#ffe6aa';
+  if(travel>0){
+   const shine=300*smooth((seconds-3.12)/.84)-150;
+   const gold=ctx.createLinearGradient(shine-48,0,shine+48,0);
+   gold.addColorStop(0,'#ffe6aa');gold.addColorStop(.5,'#ffffff');gold.addColorStop(1,'#ffc463');
+   ctx.fillStyle=gold;
+  }
+  ctx.fillText(label,0,0);
+  ctx.restore();
+  if(seconds<=3.15)return;
+  const spread=smooth((seconds-3.15)/.56);
+  ctx.save();ctx.translate(360,714);ctx.globalAlpha=spread;
+  ctx.shadowColor='#ffc15e';ctx.shadowBlur=14;
+  for(const side of [-1,1]){
+   const line=ctx.createLinearGradient(0,0,side*184,0);
+   line.addColorStop(0,'#ffe4a4');line.addColorStop(1,'#ffcb7200');
+   ctx.strokeStyle=line;ctx.lineWidth=2;ctx.beginPath();
+   ctx.moveTo(side*20,0);ctx.lineTo(side*(20+164*spread),0);ctx.stroke();
+  }
+  ctx.rotate(Math.PI/4);ctx.fillStyle='#ffdf94';ctx.fillRect(-6,-6,12,12);
   ctx.restore();
  }
  function drawCover(){
@@ -315,6 +348,9 @@
    ctx.restore();
   }
   ctx.globalAlpha=reveal;
+  ctx.save();
+  const compact=smooth((seconds-1.94)/.43);
+  ctx.translate(360,170);ctx.scale(1-.46*compact,1-.46*compact);ctx.translate(-360,-170);
   title(showKm?(info.partial?'QUÃNG ĐƯỜNG ĐÃ XÁC ĐỊNH':'TỔNG QUÃNG ĐƯỜNG'):'TỔNG HÀNH TRÌNH',98,25,ivory);
   const value=showKm?amount(info.total):info.legs+' chặng';
   const shine=smooth((seconds-.45)/1.85)*980-130;
@@ -323,7 +359,7 @@
   ctx.globalAlpha=showKm?1:reveal;
   ctx.shadowBlur=15;ctx.shadowColor='#031123';
   title(value,174+29*reveal,49+56*reveal,metal);
-  ctx.shadowBlur=0;
+  ctx.restore();
   const rise=smooth((seconds-1.18)/.78);
   ctx.globalAlpha=rise;
   const summary=info.returns&&info.legs===2*info.returns
@@ -556,7 +592,7 @@
    finishScene(info,opt.subtitle,elapsed-end,showKm);
   }
   if(rows[0].sample)txt('MẪU',30,45,18,'#ffe289');
-  drawCredit();
+  drawCredit(final?elapsed-end:0);
   centerText(info.patches.length?'NASA  ·  EOxCloudless / EOX  ·  Copernicus 2016  ·  CC BY 4.0':'NASA Blue Marble / Natural Earth',1211,15,'#e3edf4');
   if(stops.some(s=>s.road))centerText('© OpenStreetMap contributors  ·  OSRM',1233,15,'#e3edf4');
   ctx.fillStyle='#ffffff40';ctx.fillRect(38,1252,644,4);ctx.fillStyle='#ffda6a';ctx.fillRect(38,1252,644*clamp(elapsed/(end+outro),0,1),4);
