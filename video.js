@@ -134,7 +134,7 @@
   font(24);
   ctx.textAlign='right';ctx.textBaseline='alphabetic';
   ctx.shadowColor='#031123';ctx.shadowBlur=6;
-  ctx.fillStyle='#ffe6aa';ctx.fillText('by Bảo Duy',682,49);
+  ctx.fillStyle='#ffe6aa';ctx.fillText('BY BẢO DUY',682,49);
   ctx.restore();
  }
  function drawCover(){
