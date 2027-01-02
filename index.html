@@ -17,7 +17,7 @@
 <script defer src="./earth.js"></script>
 <script defer src="./journey.js?v=travel2"></script>
 <script defer src="./arrival.js?v=2"></script>
-<script defer src="./video.js?v=vnintro2"></script>
+<script defer src="./video.js?v=cinema1"></script>
 <link rel='stylesheet' href='./studio.css?v=order1'>
 <script defer src="./schedule-parser.js?v=trips2"></script>
 <script defer src="./schedule.js?v=vn2"></script></head>
@@ -105,10 +105,11 @@
    <div id="route-list"></div>
    <small id="sort-status" role="status"></small>
    <h2 class="film-heading">Dựng phim</h2>
-   <details id="audio-settings">
-    <summary>Âm thanh cho video</summary>
+   <details id="audio-settings" open>
+    <summary>Âm thanh cho video · <span id="sound-state">Chưa chọn tệp</span></summary>
     <label>Chọn video hoặc tệp âm thanh<input type="file" id="sound-file" accept="video/*,audio/*,.m4a"></label>
-    <p id="sound-info" role="status">Nhạc tự lặp nếu hết bài và nhỏ dần khi phim kết thúc.</p>
+    <p id="sound-info" role="status">Chọn tệp có tiếng để thêm nhạc. Sau khi tải lại trang, bạn cần chọn lại tệp.</p>
+    <audio id="sound-check" aria-label="Nghe thử tệp đã chọn" controls preload="metadata" hidden style="width:100%"></audio>
     <button type="button" class="outline" id="sound-clear" hidden>Bỏ âm thanh</button>
    </details>
    <div class="speed-panel">
@@ -151,6 +152,8 @@
  <dialog id="screen"><button type="button" id="close-screen" aria-label="Đóng">×</button>      <div class="video-frame"><canvas id="video-canvas" width="720" height="1280" aria-label="Bản xem trước video dọc"></canvas><video id="video-result" playsinline controls hidden></video></div>
 
  <div id="transport" hidden><button id="pause-film">Tạm dừng</button><input id="scrub" type="range" aria-label="Tua phim" min="0" max="1000" value="0"><select aria-label="Tốc độ xem và xuất" id="preview-speed"></select><span id="film-clock"></span></div>
+ <audio id="preview-audio" loop preload="auto"></audio>
+ <button id="resume-sound" type="button" class="pill" hidden>Bật âm thanh</button>
  <div id="play-actions"></div><button id="render-film" class="pill" hidden>Xuất video ↓</button></dialog>
  <details id="backup"><summary>Bản nháp trên trình duyệt và sao lưu</summary><p>Địa điểm và ảnh được lưu trên trình duyệt này. Chỉ chia sẻ tệp JSON nếu bạn muốn công khai dữ liệu trong đó.</p><div class="form-actions"><button type="button" class="outline" id="export-data">Xuất trips.json ↓</button><label class="outline import-label">Nhập bản sao JSON<input type="file" id="import-data" accept=".json,application/json"></label></div>
 </details>

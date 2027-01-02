@@ -186,7 +186,9 @@
    const grow=smooth((travel-.32)/.68);
    const x=blend(startX,360,travel*travel),y=blend(49,640,travel);
    const pulse=Math.sin(Math.PI*smooth((seconds-3.03)/.55));
-   ctx.fillStyle='rgba(1,9,23,'+(.54*grow)+')';ctx.fillRect(0,0,720,1280);
+   const shade=ctx.createRadialGradient(360,640,75,360,640,360);
+   shade.addColorStop(0,'rgba(1,9,23,'+(.73*grow)+')');shade.addColorStop(1,'#01091700');
+   ctx.fillStyle=shade;ctx.fillRect(0,0,720,1280);
    ctx.translate(x,y);
    ctx.scale(1+grow*(2.14+.11*pulse),1+grow*(2.14+.11*pulse));
    const metrics=ctx.measureText(label);
@@ -281,6 +283,43 @@
  }
  // Work in scene time so scrubbing, playback and offline encoding agree.
  const vnCenter=unit(106.7,16),hanoi=unit(105.8542,21.0285),departAt=2.05;
+ function glint(x,y,size,intensity){
+  if(intensity<=0)return;
+  ctx.save();ctx.translate(x,y);ctx.globalAlpha*=intensity;
+  ctx.globalCompositeOperation='lighter';
+  const halo=ctx.createRadialGradient(0,0,0,0,0,size);
+  halo.addColorStop(0,'#fffde8');halo.addColorStop(.12,'#ffbe5eb0');
+  halo.addColorStop(.4,'#ff701c40');halo.addColorStop(1,'#ff7d2000');
+  disk(0,0,size,halo);
+  ctx.scale(2.7,.065);disk(0,0,size,halo);
+  ctx.restore();
+ }
+ // Sample the actual coastline. Derive every spark from its vertex and the
+ // film clock so that seeking and exporting produce the same frame.
+ function borderSparks(pos,time){
+  const opacity=ctx.globalAlpha;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const ring of vietnamRings){
+   for(let i=0;i<ring.length;i+=9){
+    const v=ring[i],a=i*2.39996;
+    const age=(time-.38-(23.4-Math.asin(v[1])/rad)*.057)/.74;
+    if(age<0||age>1)continue;
+    const [x,y]=pos(v),r=(25+i%83)*age;
+    const dx=r*Math.cos(a),dy=r*Math.sin(a)-46*age*age;
+    ctx.globalAlpha=opacity*(1-age)**1.4;
+    ctx.strokeStyle=i%4?'#ffc257':'#fffce5';ctx.lineWidth=1.4+i%3;
+    ctx.beginPath();ctx.moveTo(x+dx*.88,y+dy*.88);ctx.lineTo(x+dx,y+dy);ctx.stroke();
+   }
+  }
+  ctx.restore();
+  const [x,y]=pos(hanoi),pulse=smooth((time-.22)/1.04);
+  if(pulse>0&&pulse<1){
+   ctx.save();ctx.globalAlpha*=Math.sin(Math.PI*pulse)*(1-pulse);
+   ctx.strokeStyle='#ffdd91';ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(x,y,24+166*pulse,0,tau);ctx.stroke();ctx.restore();
+  }
+  glint(x,y,92,Math.sin(Math.PI*smooth((time-.17)/.78))**2);
+ }
  function capitalMarker(pos,time){
   const [x,y]=pos(hanoi);
   ctx.save();ctx.translate(x,y);
@@ -325,6 +364,7 @@
   for(const [width,color] of [[15,'#ff782028'],[7,'#ffab3355'],[2.4,'#ffea9c']]){
    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(outline);
   }
+  borderSparks(pos,time);
   for(const {name,lng,lat} of PlaceSearch.archipelagos){
    const [x,y]=pos(unit(lng,lat));
    disk(x,y,10,'#ffbb414a');disk(x,y,4,'#ffdf81');
@@ -332,7 +372,8 @@
    ctx.fillText(filmText(name),x,y-16,138);
   }
   capitalMarker(pos,time);
-  centerText('VIỆT NAM',1040,42,'#ffdf87');
+  ctx.save();ctx.letterSpacing=(3+6*smooth(time/2))+'px';
+  centerText('VIỆT NAM',1040,42,'#ffdf87');ctx.restore();
   ctx.restore();
  }
  function slipstream(angle,phase,color){
@@ -433,7 +474,53 @@
  const outro=4.2;
  const filmLength=(length,speed)=>(length-outro)/speed+outro;
  const sceneTime=(time,length,speed)=>Math.min(length,time*speed,length-filmLength(length,speed)+time);
- function finishScene(info,subtitle,seconds,showKm){
+ // Two inclined orbits converge on the compass north mark. The globe hides
+ // the far half of each trail wherever its projection crosses the disk.
+ function finaleOrbits(seconds,radius){
+  if(seconds<1.32||radius>410)return;
+  const q=clamp((seconds-1.32)/1.72,0,1);
+  const settle=smooth((q-.5)/.5);
+  const power=smooth(q/.22)*(1-smooth((seconds-3.03)/.48));
+  ctx.save();ctx.translate(360,636);ctx.globalCompositeOperation='lighter';
+  if(power>0)for(const side of [-1,1]){
+   const tint=side>0?'#ffc368':'#7ae6ff';
+   const angle=side*(.46+.16*q)*(1-settle),c=Math.cos(angle),s=Math.sin(angle);
+   const tilt=blend(.32,Math.PI/2,settle),r=blend(349,301,settle);
+   const head=-Math.PI/2-side*tau*(1-q)**1.35;
+   let last;
+   for(let i=72;i>=0;i--){
+    const a=head-side*i*.051,u=r*Math.cos(a),v=r*Math.sin(a)*Math.sin(tilt);
+    const x=c*u-s*v,y=s*u+c*v;
+    if(Math.sin(a)<0&&Math.hypot(x,y)<radius){last=null;continue;}
+    if(last){
+     const weight=(1-i/73)**2;
+     ctx.beginPath();ctx.moveTo(...last);ctx.lineTo(x,y);
+     ctx.lineCap='round';ctx.strokeStyle=tint;
+     ctx.globalAlpha=power*weight*.16;ctx.lineWidth=15*weight+2;ctx.stroke();
+     ctx.globalAlpha=power*weight*.9;ctx.lineWidth=1+2.4*weight;ctx.stroke();
+    }
+    if(!i){
+     ctx.globalAlpha=power;disk(x,y,5,'#fffefa');glint(x,y,48,.72);
+    }
+    last=[x,y];
+   }
+  }
+  const burst=(seconds-3.01)/1.17;
+  if(burst>0&&burst<1){
+   ctx.translate(0,-301);ctx.globalAlpha=1;
+   glint(0,0,135,Math.sin(Math.PI*smooth(burst/.54))**2);
+   for(let i=0;i<86;i++){
+    const a=i*2.39996,t=clamp((burst-i%5*.016)/.93,0,1);
+    const r=(50+i*37%169)*(1-(1-t)**2);
+    const x=r*Math.cos(a),y=.76*r*Math.sin(a)+94*t*t;
+    ctx.globalAlpha=Math.sin(Math.PI*Math.sqrt(t))**2;
+    ctx.strokeStyle=i%5?'#ffd77e':'#baf7ff';ctx.lineWidth=1.3+i%3;
+    ctx.beginPath();ctx.moveTo(x*.92,y*.92-5*t);ctx.lineTo(x,y);ctx.stroke();
+   }
+  }
+  ctx.restore();
+ }
+ function finishScene(info,subtitle,seconds,showKm,radius){
   const reveal=smooth(seconds/.95),orbit=smooth((seconds-1.55)/1.48);
   const gold='#ffe099',ivory='#fffaf0';
   ctx.save();
@@ -442,6 +529,7 @@
    font(size);ctx.fillStyle=color;ctx.fillText(filmText(str),360,y,width);
   }
   ctx.fillStyle='rgba(1,10,25,'+(.22*reveal)+')';ctx.fillRect(0,0,720,1280);
+  finaleOrbits(seconds,radius);
   // A thin compass dial traces the circumference as the camera settles.
   if(orbit>0){
    ctx.save();ctx.translate(360,636);ctx.globalAlpha=Math.min(1,orbit*6);
@@ -465,8 +553,8 @@
   }
   ctx.globalAlpha=reveal;
   ctx.save();
-  const compact=smooth((seconds-1.94)/.43);
-  ctx.translate(360,170);ctx.scale(1-.46*compact,1-.46*compact);ctx.translate(-360,-170);
+  const compact=smooth((seconds-1.94)/.68);
+  ctx.translate(360,170);ctx.scale(1-.25*compact,1-.25*compact);ctx.translate(-360,-170);
   title(showKm?(info.partial?'QUÃNG ĐƯỜNG ĐÃ XÁC ĐỊNH':'TỔNG QUÃNG ĐƯỜNG'):'TỔNG HÀNH TRÌNH',98,25,ivory);
   const value=showKm?amount(info.total):info.legs+' chặng';
   const shine=smooth((seconds-.45)/1.85)*980-130;
@@ -593,7 +681,11 @@
   }
   if(elapsed<2.65){
    ctx.globalAlpha=1-smooth((elapsed-1.5)/1.15);
-   centerText(opt.title,170+20*(1-smooth(elapsed/.65)),63);
+   const shine=900*smooth((elapsed-.08)/1.48)-90;
+   const gold=ctx.createLinearGradient(shine-130,0,shine+130,46);
+   gold.addColorStop(0,'#fff9ea');gold.addColorStop(.42,'#ffd075');
+   gold.addColorStop(.54,'#ffffff');gold.addColorStop(1,'#fff9ea');
+   centerText(opt.title,170+28*(1-smooth(elapsed/.65)),63,gold);
    centerText(opt.subtitle,1110,27,'#e5f6ff');
    ctx.globalAlpha=1;
   }
@@ -742,7 +834,7 @@
      ctx.beginPath();ctx.arc(x,y,11+47*pulse,0,tau);ctx.stroke();ctx.restore();
     }
    }
-   finishScene(info,opt.subtitle,elapsed-end,showKm);
+   finishScene(info,opt.subtitle,elapsed-end,showKm,R);
   }
   if(rows[0].sample)txt('MẪU',30,45,18,'#ffe289');
   drawCredit(final?elapsed-end:0);
@@ -752,17 +844,25 @@
  }
  function lock(busy){mode.busy=busy;preview.disabled=busy;exp.disabled=busy||!data.length;settings.forEach(x=>x.disabled=busy);cancel.hidden=!busy;cancel.disabled=false;}
  const soundFile=byId('sound-file'),soundInfo=byId('sound-info'),removeSound=byId('sound-clear');
+ const soundCheck=byId('sound-check'),soundState=byId('sound-state'),resumeSound=byId('resume-sound');
+ const previewAudio=byId('preview-audio');
+ let soundAttempt=0;
  let audioContext,audioBuffer,audioFile,sourceNode,volume,loopFrames=0,preparedBlock;
  // Ignore a silent tail only at a repeat boundary. Preserve internal pauses.
  function audibleFrames(buffer){
   const threshold=10**(-55/20);
-  let end=0;
+  let end=0,hasSignal=false;
   for(let c=0;c<buffer.numberOfChannels;c++){
    const samples=buffer.getChannelData(c);
    let i=buffer.length;
-   while(i>end&&Math.abs(samples[i-1])<threshold)i--;
+   while(i>end&&Math.abs(samples[i-1])<threshold){
+    if(samples[i-1]!==0)hasSignal=true;
+    i--;
+   }
+   if(i>end)hasSignal=true;
    end=i;
   }
+  if(!hasSignal)throw Error('Tệp chỉ chứa âm thanh im lặng. Hãy chọn tệp khác');
   return end&&buffer.length-end>=buffer.sampleRate*.25
    ?Math.min(buffer.length,end+Math.round(buffer.sampleRate*.01)):buffer.length;
  }
@@ -786,6 +886,9 @@
   preparedBlock=block;return block;
  }
  function stopSound(){
+  soundAttempt++;
+  previewAudio.pause();
+  resumeSound.hidden=true;
   if(sourceNode){sourceNode.stop();sourceNode.disconnect();sourceNode=null;}
   volume=null;
  }
@@ -802,7 +905,7 @@
   if(remaining<=.55)volume.linearRampToValueAtTime(0,now+Math.max(0,remaining));
  }
  function soundNote(total,at=0){
-  if(!audioBuffer)return '';
+  if(!audioBuffer)return ' · Không có tiếng (chưa chọn tệp)';
   const length=musicLength(),loops=Math.ceil(total/length);
   return loops>1?' · Nhạc vòng '+Math.min(loops,1+Math.floor(at/length))+'/'+loops:' · Có âm thanh';
  }
@@ -816,18 +919,38 @@
   volume=gain.gain;followSound(total-at);
   src.onended=()=>gain.disconnect();
   src.start(0,at%musicLength());sourceNode=src;
+  if(!destination)showSoundOption();
+ }
+ function showSoundOption(){
+  if(!sourceNode||transport.hidden)return;
+  resumeSound.hidden=false;
+  resumeSound.textContent=audioContext.state==='running'?'Không nghe tiếng? Phát trực tiếp':'Bật âm thanh';
+ }
+ // Request playback during the click, before any map or location requests.
+ function activateSound(){
+  if(!audioContext||audioContext.state==='closed'){
+   audioContext=new AudioContext();
+   audioContext.onstatechange=showSoundOption;
+  }
+  if(audioContext.state!=='running')audioContext.resume().catch(()=>{});
  }
  soundFile.onchange=()=>{
   preparedBlock=audioBuffer=audioFile=null;
-  removeSound.hidden=!soundFile.files.length;
-  soundInfo.textContent=soundFile.files.length?'Nhạc sẽ tự lặp đến hết phim. Bấm xem thử để nghe.':'Video sẽ không có âm thanh.';
+  soundCheck.pause();
+  previewAudio.pause();previewAudio.removeAttribute('src');previewAudio.load();
+  if(soundCheck.src)URL.revokeObjectURL(soundCheck.src);
+  soundCheck.removeAttribute('src');
+  const file=soundFile.files[0];
+  if(file)soundCheck.src=URL.createObjectURL(file);
+  soundCheck.hidden=removeSound.hidden=!file;
+  soundState.textContent=file?'Đã chọn tệp':'Chưa chọn tệp';
+  soundInfo.textContent=file?'Bấm ▶ bên dưới để nghe thử tệp. Nhạc tự lặp đến hết phim.':'Video sẽ không có tiếng. Chọn tệp để thêm âm thanh.';
   clearResult();
  };
  removeSound.onclick=()=>{soundFile.value='';soundFile.onchange();};
  async function readSound(file){
   if(!file){preparedBlock=audioBuffer=audioFile=null;return;}
-  audioContext??=new AudioContext();
-  await audioContext.resume();
+  activateSound();
   if(audioFile!==file){
    try{audioBuffer=await audioContext.decodeAudioData(await file.arrayBuffer());}
    catch{throw Error('Không đọc được âm thanh. Hãy chọn MP3, M4A hoặc video có tiếng');}
@@ -853,7 +976,7 @@
  let previewRaf,liveRecorder;
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
-   if(!transport.hidden&&previewRaf&&sourceNode)pause.click();
+   if(!transport.hidden&&previewRaf&&(sourceNode||!previewAudio.paused))pause.click();
    if(liveRecorder?.state==='recording'){
     liveRecorder.pause();
     if(sourceNode)audioContext.suspend();
@@ -867,17 +990,45 @@
   stopSound();
   cancelAnimationFrame(previewRaf);
   transport.hidden=true;progress.hidden=false;
-  pause.onclick=scrub.oninput=previewSpeed.onchange=null;
+  pause.onclick=scrub.oninput=previewSpeed.onchange=resumeSound.onclick=null;
  }
  function playback(draw,length,description){
   let total=filmLength(length,rate());previewSpeed.value=speed.value;
   let time=0,stamp=performance.now(),playing=true;
   transport.hidden=false;cancel.hidden=true;progress.hidden=true;
+  // Use the browser's media player for preview, including on phones where
+  // Web Audio can be silent even though its context reports "running".
+  function playPreviewSound(){
+   stopSound();
+   if(!audioBuffer||!playing||time>=total)return;
+   const attempt=soundAttempt;
+   activateSound();
+   if(previewAudio.src!==soundCheck.src)previewAudio.src=soundCheck.src;
+   previewAudio.currentTime=time%musicLength();
+   previewAudio.volume=clamp((total-time)/.55,0,1);
+   function fallback(){
+    if(attempt!==soundAttempt||!playing)return;
+    startSound(time,total);
+   }
+   previewAudio.play().catch(fallback);
+   // Some mobile browsers leave play() pending while waiting for a tap.
+   setTimeout(()=>{if(previewAudio.paused||previewAudio.readyState<2)fallback();},1200);
+  }
+  resumeSound.onclick=playPreviewSound;
   function render(){
    draw(sceneTime(time,length,rate()));scrub.value=Math.round(time/total*1000);
    const label=description+soundNote(total,time);
    if(status.textContent!==label)status.textContent=label;
-   if(total-time<=.55)followSound(total-time);
+   if(sourceNode){
+    if(total-time<=.55)followSound(total-time);
+   }else if(playing&&audioBuffer&&!previewAudio.paused){
+    const expected=time%musicLength();
+    if(!previewAudio.seeking&&previewAudio.readyState>=2&&
+       (previewAudio.currentTime>=musicLength()||Math.abs(previewAudio.currentTime-expected)>.3)){
+     previewAudio.currentTime=expected;
+    }
+    if(total-time<=.55)previewAudio.volume=clamp((total-time)/.55,0,1);
+   }
    clock.textContent=Math.round(time)+' / '+Math.ceil(total)+'s';
    pause.textContent=playing?'Tạm dừng':time>=total?'Phát lại':'Tiếp tục';
   }
@@ -893,17 +1044,18 @@
    speed.value=previewSpeed.value;
    total=filmLength(length,rate());time=position<length-outro?position/rate():total-(length-position);
    stamp=performance.now();
-   if(playing)startSound(time,total);
+   if(playing)playPreviewSound();
    render();
   };
   pause.onclick=()=>{
    if(time>=total)time=0;
    playing=!playing;cancelAnimationFrame(previewRaf);
-   if(playing)startSound(time,total);else stopSound();
+   if(playing)playPreviewSound();else stopSound();
    stamp=performance.now();render();if(playing)previewRaf=requestAnimationFrame(tick);
   };
   scrub.oninput=()=>{stopSound();playing=false;cancelAnimationFrame(previewRaf);time=+scrub.value/1000*total;render();};
-  render();startSound(0,total);previewRaf=requestAnimationFrame(tick);
+  render();playPreviewSound();stamp=performance.now();
+  previewRaf=requestAnimationFrame(tick);
  }
  // The encoder receives one timestamped frame at a time. Device load only
  // affects export time, never the number of frames or the soundtrack clock.
@@ -986,6 +1138,9 @@
   status.textContent='Video đã tạo xong ('+(mp4?'MP4':'WebM')+'). Xem lại và bấm Lưu video. '+(audioBuffer?'Đã ghép âm thanh.':'Video không có âm thanh.');
  }
  async function run(record,sample=false){
+  if(mode.busy)return;
+  soundCheck.pause();
+  if(soundFile.files.length)activateSound();
   if(!sample&&window.pendingLocations){
    status.textContent='Đang tìm các vị trí còn thiếu…';
    await window.pendingLocations;
@@ -1007,8 +1162,9 @@
   try{
    await readSound(file);
    if(mode.cancel)return;
+   // Buffer local media while preparing the map, before the first heavy frame.
+   if(!record&&audioBuffer&&previewAudio.src!==soundCheck.src)previewAudio.src=soundCheck.src;
    const length=3.7+rows.length*duration+outro, multiplier=rate(),total=filmLength(length,multiplier);
-   if(audioBuffer&&!record)musicBlock(total);
    const [images,vn]=await Promise.all([loadImages(rows),vietnamStops(rows),Promise.race([ready,sleep(4500)]),Promise.race([landReady,sleep(4000)]),fontReady]);if(mode.cancel)return;
    opt.vn=vn;
    const f=pointFrame(rows);
@@ -1042,7 +1198,11 @@
     return;
    }
    if(mime===null)throw Error('Trình duyệt chưa hỗ trợ xuất video');
-   if(audioBuffer)musicBlock(total);
+   if(audioBuffer){
+    musicBlock(total);
+    await Promise.race([audioContext.resume(),sleep(2000)]);
+    if(audioContext.state!=='running')throw Error('Trình duyệt đang chặn âm thanh. Hãy phát thử tệp rồi xuất lại');
+   }
    frameAt(rows,images,f,0,duration,opt);
    if(record){
     // Prime the canvas and encoder before the film and soundtrack clocks start.
