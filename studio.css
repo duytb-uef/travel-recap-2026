@@ -253,6 +253,11 @@ nav,.eyebrow,button,.pill,.outline,summary,legend,label,#step-title,
 /* Keep typed text, place names, search results and selected values intact. */
 input,textarea,select,option,#matches button,#route-list button,
 #retry-places button:not(#retry-all){text-transform:none}
+#timeline,#timeline input,#timeline input::placeholder,#timeline select,
+#timeline option,footer{text-transform:uppercase}
+#timeline .card h3,#timeline h2{line-height:1.32}
+#timeline h2,#timeline .card h3,footer p{text-wrap:balance}
+#timeline .card-body{overflow-wrap:anywhere}
 input::file-selector-button{font:inherit;text-transform:uppercase}
 .brand{flex-shrink:0}
 #studio .video-buttons button{white-space:normal}
