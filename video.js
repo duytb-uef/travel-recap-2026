@@ -18,8 +18,8 @@
  const ease=x=>x*x*(3-2*x);
  const entries=()=>[...data];
  const validCoord=t=>t.lat!==null&&t.lng!==null&&Number.isFinite(t.lat)&&Number.isFinite(t.lng);
- // Natural Earth 1:10m Admin 0, VNM. Only needed for pins without a country code.
- let vietnamBorders;
+ // Natural Earth 1:10m Admin 0, VNM. Share the geometry with the opening shot.
+ let vietnamBorders,vietnamRings;
  function insideRing({lng:x,lat:y},ring){
   let inside=false;
   for(let i=0,j=ring.length-1;i<ring.length;j=i++){
@@ -30,10 +30,13 @@
  }
  async function vietnamStops(rows){
   const needsBorder=p=>!p.country&&validCoord(p)&&p.lat>=8&&p.lat<=24&&p.lng>=102&&p.lng<=110;
-  if(!vietnamBorders&&rows.some(needsBorder)){
+  if(!vietnamBorders){
    try{
     const response=await fetch('./vietnam.json');
-    if(response.ok)vietnamBorders=await response.json();
+    if(response.ok){
+     vietnamBorders=await response.json();
+     vietnamRings=vietnamBorders.flat().map(ring=>ring.map(([lng,lat])=>unit(lng,lat)));
+    }
    }catch{/* A missing boundary file must not block the film. */}
   }
   const known=new Map();
@@ -277,6 +280,75 @@
   return [x,y,width];
  }
  // Work in scene time so scrubbing, playback and offline encoding agree.
+ const vnCenter=unit(106.7,16),hanoi=unit(105.8542,21.0285),departAt=2.05;
+ function capitalMarker(pos,time){
+  const [x,y]=pos(hanoi);
+  ctx.save();ctx.translate(x,y);
+  ctx.strokeStyle='#ffe299';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(18,0);ctx.lineTo(98,-38);ctx.lineTo(130,-38);ctx.stroke();
+  ctx.textAlign='left';ctx.textBaseline='middle';
+  for(const [label,size,dy,color] of [['Thủ đô',21,-57,'#ffe299'],['Hà Nội',34,-25,'#fff9ed']]){
+   font(size);ctx.lineWidth=5;ctx.strokeStyle='#091627';ctx.fillStyle=color;
+   ctx.strokeText(filmText(label),140,dy);ctx.fillText(filmText(label),140,dy);
+  }
+  disk(0,0,30+6*Math.sin(time*6),'#ffdc553c');
+  disk(0,0,23,'#a81518');
+  ctx.beginPath();
+  for(let i=0;i<10;i++){
+   const a=i*Math.PI/5-Math.PI/2,r=i%2?8:20;
+   ctx.lineTo(r*Math.cos(a),r*Math.sin(a));
+  }
+  ctx.closePath();ctx.fillStyle='#ffe23e';ctx.fill();
+  ctx.restore();
+ }
+ function highlightVietnam(pos,time){
+  const alpha=1-smooth((time-1.9)/.55);
+  if(!alpha||!vietnamRings)return;
+  ctx.save();ctx.globalAlpha=alpha;
+  ctx.fillStyle='#02102286';ctx.fillRect(0,0,720,1280);
+  const outline=new Path2D();
+  for(const ring of vietnamRings){
+   for(let i=0;i<ring.length;i++){
+    const [x,y]=pos(ring[i]);
+    if(i===0)outline.moveTo(x,y);
+    else outline.lineTo(x,y);
+   }
+   outline.closePath();
+  }
+  // Sweep from north to south, then hold the illuminated silhouette.
+  const y=170+980*smooth(time/1.62);
+  const light=ctx.createLinearGradient(0,y-330,0,y+85);
+  for(const [stop,color] of [[0,'#e42721cb'],[.57,'#ff6026dc'],[.76,'#ffdf83'],[.81,'#fff6c6'],[1,'#dc392075']])
+   light.addColorStop(stop,color);
+  ctx.fillStyle=light;ctx.fill(outline,'evenodd');
+  ctx.lineJoin='round';
+  for(const [width,color] of [[15,'#ff782028'],[7,'#ffab3355'],[2.4,'#ffea9c']]){
+   ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(outline);
+  }
+  for(const {name,lng,lat} of PlaceSearch.archipelagos){
+   const [x,y]=pos(unit(lng,lat));
+   disk(x,y,10,'#ffbb414a');disk(x,y,4,'#ffdf81');
+   font(20);ctx.textAlign='center';ctx.fillStyle='#ffe4a1';
+   ctx.fillText(filmText(name),x,y-16,138);
+  }
+  capitalMarker(pos,time);
+  centerText('VIỆT NAM',1040,42,'#ffdf87');
+  ctx.restore();
+ }
+ function slipstream(angle,phase,color){
+  const power=Math.sin(Math.PI*phase)**2;
+  ctx.save();ctx.translate(360,636);ctx.rotate(angle);
+  ctx.lineCap='round';
+  for(let i=0;i<38;i++){
+   const u=(i*.618034+phase*(1+i%3*.26))%1;
+   const x=720-1440*u,y=(i%2?1:-1)*(130+(i*97)%335);
+   ctx.globalAlpha=power*.38*Math.sin(Math.PI*u);
+   ctx.strokeStyle=i%4?'#e1faff':color;
+   ctx.lineWidth=1+i%3*.65;
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-power*(42+i%7*14),y);ctx.stroke();
+  }
+  ctx.restore();
+ }
  function zoomLight(phase,direction){
   if(phase<=0||phase>=1)return;
   const strength=Math.sin(Math.PI*phase)**2;
@@ -457,8 +529,14 @@
   let focus=moving?current.path(t):arrived;
   let R=last?.radius||info.initial;
   if(elapsed<intro){
-   const q=smooth((elapsed-1.36)/(intro-1.36));
-   R=zoomTo(sphereRadius,schematic?sphereRadius:info.initial,q);
+   const q=clamp((elapsed-departAt)/(intro-departAt),0,1);
+   const start=2240+450*smooth(elapsed/departAt),target=schematic?sphereRadius:info.initial;
+   const distant=dot(vnCenter,arrived)<.94;
+   // Pull back before rotating to distant starts. Finish panning before street-level zoom.
+   focus=leg(vnCenter,arrived)(smooth((q-.09)/.61));
+   R=distant
+    ?zoomTo(zoomTo(start,sphereRadius,smooth(q/.39)),target,smooth((q-.59)/.41))
+    :zoomTo(start,target,smooth((q-.25)/.75));
   }else if(final){
    R=zoomTo(schematic?sphereRadius:R,273,exit);focus=leg(arrived,info.center)(exit);
   }else if(schematic){
@@ -470,7 +548,7 @@
    const lead=current.path(clamp(t+Math.min(.18,150/(R*current.km/6371)),0,1));
    focus=leg(focus,lead)(.78*lift);
   }
-  const spin=-1.04*(1-smooth(elapsed/2.35))+(!stops.length?elapsed*.095:0);
+  const spin=!stops.length?Math.max(0,elapsed-intro)*.095:0;
   const lon=Math.atan2(focus[0],focus[2])+spin,lat=Math.asin(clamp(focus[1],-1,1));
   const right=[Math.cos(lon),0,-Math.sin(lon)],north=[-Math.sin(lon)*Math.sin(lat),Math.cos(lat),-Math.cos(lon)*Math.sin(lat)],front=unit(lon/rad,lat/rad);
   const cy=636;
@@ -499,21 +577,29 @@
   const gradient=ctx.createLinearGradient(0,0,0,1280);
   for(const [n,col] of [[0,'#031020da'],[.23,'#05162a12'],[.66,'#05162a09'],[1,'#030e1bea']])gradient.addColorStop(n,col);
   ctx.fillStyle=gradient;ctx.fillRect(0,0,720,1280);
-  if(elapsed<intro)zoomLight((elapsed-1.36)/(intro-1.36),1);
+  const pos=v=>[360+R*dot(v,right),cy-R*dot(v,north),dot(v,front)];
+  if(elapsed<intro){
+   highlightVietnam(pos,elapsed);
+   zoomLight((elapsed-departAt)/(intro-departAt),R>info.initial?-1:1);
+  }
   else if(final)zoomLight(exit,-1);
   else if(climbs)zoomLight(local/.44,-1);
-  const pos=v=>[360+R*dot(v,right),cy-R*dot(v,north),dot(v,front)];
+  else if(moving&&!current.car&&travel<1){
+   const a=pos(current.prev.v),b=pos(current.v);
+   slipstream(Math.atan2(b[1]-a[1],b[0]-a[0]),travel,current.color);
+  }
   function along(s,v,q){
    return Orb.bend(pos(v),pos(s.prev.v),pos(s.v),q,s.lane,s.car?'road':'flight');
   }
   if(elapsed<2.65){
    ctx.globalAlpha=1-smooth((elapsed-1.5)/1.15);
    centerText(opt.title,170+20*(1-smooth(elapsed/.65)),63);
-   centerText(opt.subtitle,1070,27,'#e5f6ff');
+   centerText(opt.subtitle,1110,27,'#e5f6ff');
    ctx.globalAlpha=1;
   }
-  if(elapsed>2.35&&!symbolic&&collapse<1){
-   ctx.save();ctx.globalAlpha=smooth((elapsed-2.35)/.95)*(1-fading)*(1-collapse);ctx.lineCap=ctx.lineJoin='round';
+  const pinFade=smooth((elapsed-3.04)/.66);
+  if(pinFade>0&&!symbolic&&collapse<1){
+   ctx.save();ctx.globalAlpha=pinFade*(1-fading)*(1-collapse);ctx.lineCap=ctx.lineJoin='round';
    const seen=stops.filter(s=>s.i<=index);
    const pins=new Map();
    for(const s of seen){
@@ -532,7 +618,7 @@
     for(let k=0;k<s.steps.length&&s.steps[k]<limit;k++)vertex(s.trail[k],s.steps[k]);
     vertex(s.path(limit),limit);
     if(s!==current&&s.lane.count>8){
-     ctx.globalAlpha=Math.min(.42,5/s.lane.count)*(final||current?.lane?.count>8?1:.45)*smooth((elapsed-2.35)/.95)*(1-fading)*(1-collapse);
+     ctx.globalAlpha=Math.min(.42,5/s.lane.count)*(final||current?.lane?.count>8?1:.45)*pinFade*(1-fading)*(1-collapse);
      ctx.strokeStyle=byId('flight-color').value||(s.lane.direction>0?'#ffda72':'#62e6e0');
      ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
      continue;
@@ -562,6 +648,14 @@
     if(presenting&&s===current)continue;
     disk(x,y,9,'white');disk(x,y,6,s.color);
     if(s===current||s===first){ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,15+5*Math.sin(elapsed*5),0,tau);ctx.stroke();}
+   }
+   // Fade the route behind the captions while preserving the central map.
+   if(!final){
+    const shade=ctx.createLinearGradient(0,0,0,1280);
+    shade.addColorStop(0,'#031020ba');shade.addColorStop(.20,'#03102000');
+    shade.addColorStop(.72,'#03102000');shade.addColorStop(.86,'#031020b8');
+    shade.addColorStop(1,'#031020de');
+    ctx.fillStyle=shade;ctx.fillRect(0,0,720,1280);
    }
    const labels=[],labeled=new Set();
    const aircraft=moving&&!final&&travel<1?along(current,current.path(t),t):null;

@@ -14,8 +14,9 @@ window.drawArrival=(()=>{
   const c=layer.getContext('2d');
   c.setTransform(scale,0,0,scale,360*scale,360*scale);
   c.clearRect(-360,-360,720,720);
-  const yaw=airport?.87:.54,cs=Math.cos(yaw),sn=Math.sin(yaw);
-  const tilt=airport?.59:.52,st=Math.sin(tilt),ct=Math.cos(tilt);
+  const orbit=ease(q)-.5;
+  const yaw=airport?.87-.18*orbit:.54+.48*orbit,cs=Math.cos(yaw),sn=Math.sin(yaw);
+  const tilt=(airport?.59:.52)-.16*orbit,st=Math.sin(tilt),ct=Math.cos(tilt);
   function project([a,b,h=0]){
    const z=a*sn+b*cs,k=960/(960-z*ct-h*st);
    return [(a*cs-b*sn)*k,(z*st-h*ct)*k,k];
@@ -212,6 +213,31 @@ window.drawArrival=(()=>{
    path([[-61,0,h*1.55],[61,0,h*1.55],[61,43,h*.94],[-61,43,h*.94]],'#a7472b');
    for(let i=-60;i<61;i+=5)line([i,0,h*1.55],[i,43,h*.94],'#de7856',1.6);
   }
+  // Project ripples and rising sparks through the same camera as the landmark.
+  function landingLights(){
+   const radius=airport?214:143;
+   c.save();
+   for(const delay of [0,.14]){
+    const t=(q-delay)/.72;
+    if(t<=0||t>=1)continue;
+    const r=radius*(.22+1.1*(1-(1-t)**3));
+    c.globalAlpha=(1-t)**1.4;
+    const ring=Array.from({length:81},(_,i)=>[r*Math.cos(i*Math.PI/40),r*Math.sin(i*Math.PI/40)]);
+    path(ring,delay?null:'#74eaff30',delay?'#abefff':'#ffe6a8',4-3*t);
+   }
+   for(let i=0;i<36;i++){
+    const t=(q-i%7*.036)/.73;
+    if(t<=0||t>=1)continue;
+    const a=i*2.39996,r=radius*(.62+.55*ease(t)+.08*Math.sin(i));
+    const x=r*Math.cos(a),z=r*Math.sin(a),h=t*(54+i%6*22);
+    c.globalAlpha=Math.sin(Math.PI*t);
+    const color=i%3?'#ffdc8d':'#bcfaff';
+    line([x,z,h],[x,z,h-9*t],color+'88',1.5);
+    light([x,z,h],1.2+i%3*.6,color);
+   }
+   c.restore();
+  }
+  landingLights();
   if(airport)runway();
   else if(kind==='mountain')mountains();
   else if(kind==='beach')beach();

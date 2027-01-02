@@ -137,5 +137,5 @@ window.PlaceSearch=(()=>{
   }
   return result;
  }
- return {find,fromLink,vietnamIsland};
+ return {find,fromLink,vietnamIsland,archipelagos:archipelagos.map(({name,lat,lng})=>({name,lat,lng}))};
 })();
