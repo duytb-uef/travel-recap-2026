@@ -30,7 +30,7 @@
   const panel=$('#retry-places');panel.replaceChildren();
   const missing=new Set(trips.filter(t=>!hasCoord(t)).map(t=>t.place));
   if(!missing.size)return;
-  panel.append(text('small','Chưa có vị trí. Bấm tên để tra lại qua Photon và Open-Meteo.'));
+  panel.append(text('small','Chặng thiếu vị trí sẽ không vẽ đường hoặc tính km. Bấm tên để tra lại qua Photon và Open-Meteo.'));
   for(const name of missing){
    const retry=button('Tìm lại · '+name,async()=>{
     retry.disabled=true;retry.textContent='Đang tìm '+name+'…';
@@ -63,7 +63,7 @@
   const count=rows.length;
   let message=count+' điểm';
   if(urls)message+=' · '+urls+' link cần thay bằng tên hoặc link đầy đủ.';
-  else if(missing)message+=' · Cần kiểm tra '+missing+' điểm bên dưới.';
+  else if(missing)message+=' · Chọn vị trí cho '+missing+' điểm bên dưới để vẽ đường, hoặc chọn chỉ tên.';
   else if(count)message+=roundTrip.checked?' · Quay lại điểm xuất phát sau mỗi điểm đến.':' · Nối theo thứ tự bên dưới.';
   show(message);
   make.textContent=rows.some(r=>r.hits&&!r.hits.length)?'Thử tìm lại →':rows.some(r=>r.hits)?'Thêm '+count+' điểm →':'Tạo hành trình →';
@@ -176,8 +176,10 @@
    }
    row.index=suggested(row.q,row.hits);
    if(row.index<0&&!/https?:|@|\d{8,}/i.test(row.q)){
-    row.hits.unshift({name:row.q,province:'Chỉ tên',lat:null,lng:null,address:'Chỉ dùng tên'});
-    row.index=0;
+    const needsReview=row.hits.length>0||memo.has(row.q);
+    row.hits.push({name:row.q,province:'Chỉ tên',lat:null,lng:null,address:'Chỉ tên, không vẽ đường'});
+    // Let the user disambiguate instead of silently discarding coordinates.
+    row.index=needsReview?-1:0;
    }
   }
  }

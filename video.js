@@ -517,15 +517,11 @@
    ctx.save();ctx.globalAlpha=enter*leave;
    centerText(index?rows[index-1].place+'  →  '+row.place:row.place,110+16*(leave-enter),36);
    ctx.restore();
-   if(schematic&&index){
-    // An orbit outside the globe indicates progress without inventing a map pin.
-    ctx.save();ctx.lineCap='round';
-    const angle=Math.PI*(1+t);
-    ctx.strokeStyle='#ffffff50';ctx.lineWidth=3;
-    ctx.beginPath();ctx.arc(360,cy,338,Math.PI,tau);ctx.stroke();
-    ctx.strokeStyle='#ffdc6b';ctx.lineWidth=5;ctx.shadowColor='#ffbf51';ctx.shadowBlur=12;
-    ctx.beginPath();ctx.arc(360,cy,338,Math.PI,angle);ctx.stroke();
-    vehicle(360+338*Math.cos(angle),cy+338*Math.sin(angle),angle+Math.PI/2,false,'#ffdc6b',.64*enter*leave);
+   if(schematic){
+    // A name alone is not a position. Never invent a trajectory or distance.
+    const missing=rows.slice(Math.max(0,index-1),index+1).filter(p=>!validCoord(p));
+    ctx.save();ctx.globalAlpha=enter*leave;
+    centerText('Thiếu vị trí: '+missing.map(p=>p.place).join(', '),166,25,'#ffdc6b');
     ctx.restore();
    }
    if(showKm&&!schematic)centerText(amount(distanceAt(last,moving?t:1)),174,49,'#ffdc6b');
