@@ -12,9 +12,9 @@
 <script defer src="./route.js?v=names1"></script>
 <script defer src="./app.js?v=mapfix1"></script>
 <script defer src="./earth.js"></script>
-<script defer src="./journey.js?v=quality1"></script>
-<script defer src="./video.js?v=flight1"></script>
-<link rel='stylesheet' href='./studio.css?v=orbit1'>
+<script defer src="./journey.js?v=travel2"></script>
+<script defer src="./video.js?v=travel2"></script>
+<link rel='stylesheet' href='./studio.css?v=travel2'>
 <script defer src="./schedule-parser.js?v=trips2"></script>
 <script defer src="./schedule.js?v=mapfix1"></script></head>
 <body>
@@ -103,9 +103,16 @@
     <select id="film-speed"><option value="1">1×</option><option value="1.25">1,25×</option><option value="1.5" selected>1,5×</option><option value="2">2×</option><option value="3">3×</option></select>
    </div>
    <div id="video-section" class="video-controls">
+    <fieldset class="transport-choice">
+     <legend>Phương tiện theo chặng</legend>
+     <div><span>Dưới 20 km</span><strong>Ô tô</strong></div>
+     <label>Từ 20 đến 90 km<select id="mid-vehicle"><option value="car">Ô tô</option><option value="plane">Máy bay</option></select></label>
+     <label>Trên 90 km<select id="long-vehicle"><option value="plane">Máy bay</option><option value="car">Ô tô</option></select></label>
+     <small>Áp dụng theo khoảng cách đường chim bay giữa hai điểm liên tiếp.</small>
+    </fieldset>
     <label class="check-label"><input type="checkbox" id="sat-detail" checked> Phóng gần ảnh vệ tinh</label>
-    <label class="check-label"><input type="checkbox" id="road-detail"> Bám đường ô tô cho chặng đến 85 km</label>
-    <small class="sources">Ảnh chi tiết gửi vùng xem tới <a href="https://cloudless.eox.at/" target="_blank" rel="noopener">EOX</a>. Bám đường gửi tọa độ chặng ngắn tới routing.openstreetmap.de. Mẫu dùng các điểm công cộng. Ảnh EOxCloudless của EOX từ dữ liệu Copernicus Sentinel 2016 đã chỉnh sửa, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</small>
+    <label class="check-label"><input type="checkbox" id="road-detail"> Bám đường thực tế cho các chặng ô tô</label>
+    <small class="sources">Ảnh chi tiết gửi vùng xem tới <a href="https://cloudless.eox.at/" target="_blank" rel="noopener">EOX</a>. Bám đường gửi tọa độ các chặng ô tô tới routing.openstreetmap.de. Nếu tắt hoặc không tìm được đường, xe đi theo tuyến minh họa. Mẫu dùng các điểm công cộng. Ảnh EOxCloudless của EOX từ dữ liệu Copernicus Sentinel 2016 đã chỉnh sửa, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</small>
     <details><summary>Tùy chỉnh video</summary>        <label>Tiêu đề mở đầu<input id="video-title" maxlength="54" value="2026 đi đâu rồi?"></label>
         <label>Dòng phụ<input id="video-subtitle" maxlength="70" value="Một năm, những nơi tôi đã đi."></label>
         <label>Nhịp chuyển cảnh<select id="video-speed"><option value="1.8">Nhanh · 1,8 giây / nơi</option><option value="2.6" selected>Vừa · 2,6 giây / nơi</option><option value="4">Chậm · 4 giây / nơi</option></select></label>

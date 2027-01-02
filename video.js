@@ -4,7 +4,7 @@
  const canvas=byId('video-canvas'),ctx=canvas.getContext('2d');
  const result=byId('video-result'), download=byId('video-download'), status=byId('video-status'),progress=byId('video-progress');
  const preview=byId('video-preview'),exp=byId('video-export'),cancel=byId('video-cancel');
- const settings=['film-speed','sound-file','sound-clear','road-detail','sat-detail','flight-color','flight-km','video-title','video-subtitle','video-speed','video-res','video-photos'].map(byId);
+ const settings=['film-speed','sound-file','sound-clear','road-detail','mid-vehicle','long-vehicle','sat-detail','flight-color','flight-km','video-title','video-subtitle','video-speed','video-res','video-photos'].map(byId);
  const mode={busy:false,cancel:false};
  let data=[], landRings=[], objectURL=null, landReady;
  let satellite=null;
@@ -55,12 +55,17 @@
  for(let lon=0;lon<360;lon+=15)grid.push(Array.from({length:91},(_,i)=>unit(lon,i*2-90)));
  for(let lat=-75;lat<=75;lat+=15)grid.push(Array.from({length:181},(_,i)=>unit(i*2,lat)));
  function pointFrame(rows){
+  const mid=byId('mid-vehicle').value,long=byId('long-vehicle').value;
   const stops=[];
   rows.forEach((p,i)=>{
    if(!validCoord(p))return;
    const v=unit(p.lng,p.lat),prev=i&&validCoord(rows[i-1])?stops.at(-1):null;
    const angle=prev?Math.acos(clamp(dot(prev.v,v),-1,1)):0;
-   stops.push({v,i,p,prev,km:6371*angle,color:byId('flight-color').value||palette[(stops.length+4)%5],path:prev?leg(prev.v,v):null});
+   // Classify before routing so a detour cannot change the vehicle.
+   const km=6371*angle;
+   const meters=Math.round(km*1000);
+   const car=!!prev&&(meters<20000||(meters<=90000?mid:long)==='car');
+   stops.push({v,i,p,prev,km,car,color:byId('flight-color').value||palette[(stops.length+4)%5],path:prev?leg(prev.v,v):null});
   });
   const slots=Orb.lanes(rows.map(p=>validCoord(p)?[p.lat,p.lng]:null));
   const indexed=new Map(stops.map(s=>[s.i,s]));
@@ -163,7 +168,7 @@
    }
    const distance=Math.max(2,s.km);
    const near=assets.patches.some(a=>a.half<.1&&Math.abs(a.cx-s.p.lng*rad)<a.half&&Math.abs(a.cy-Math.asinh(Math.tan(s.p.lat*rad)))<a.half);
-   s.radius=clamp(6371*(s.road?670:475)/distance,380,near?1600000:12500);
+   s.radius=clamp(6371*(s.car?510:475)/distance,380,near||s.car?1600000:12500);
   }
   const avg=[0,1,2].map(k=>stops.reduce((v,s)=>v+s.v[k],0));
   const center=Math.hypot(...avg)>.01?avg.map(x=>x/Math.hypot(...avg)):stops[0]?.v||unit(106,15);
@@ -248,11 +253,11 @@
   }
   ctx.restore();
  }
- function vehicle(x,y,angle,road,color,scale=1){
+ function vehicle(x,y,angle,car,color,scale=1){
   if(scale<=0)return;
   ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.shadowColor='#000c';ctx.shadowBlur=12;ctx.shadowOffsetY=5;
   ctx.scale(scale,scale);
-  if(road){
+  if(car){
    ctx.fillStyle='#07152a';roundRect(-28,-17,56,34,12);ctx.fill();
    ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.fillStyle='#fff';roundRect(-25,-14,50,28,9);ctx.fill();
    ctx.fillStyle='#16445a';roundRect(-17,-12,29,24,6);ctx.fill();
@@ -326,6 +331,22 @@
   if(subtitle)title(subtitle,summary?1118:1075,34,gold,614,true);
   ctx.restore();
  }
+ // A map-aligned grid keeps short drives legible without detailed imagery.
+ function localGrid(lon,my,scale,alpha){
+  ctx.save();ctx.globalAlpha=alpha;
+  const shade=ctx.createRadialGradient(360,636,0,360,636,720);
+  shade.addColorStop(0,'#174452');shade.addColorStop(1,'#041425');
+  ctx.fillStyle=shade;ctx.fillRect(0,0,720,1280);
+  const level=Math.log2(scale/64),step=scale/2**Math.floor(level),mix=level-Math.floor(level);
+  for(const [gap,weight] of [[step,1-mix],[step/2,mix]]){
+   ctx.globalAlpha=alpha*weight;ctx.strokeStyle='#a5e9f539';ctx.lineWidth=1;
+   ctx.beginPath();
+   for(let x=(360-lon*scale)%gap;x<720;x+=gap){ctx.moveTo(x,0);ctx.lineTo(x,1280);}
+   for(let y=(636+my*scale)%gap;y<1280;y+=gap){ctx.moveTo(0,y);ctx.lineTo(720,y);}
+   ctx.stroke();
+  }
+  ctx.restore();
+ }
  function frameAt(rows,images,stops,elapsed,duration,opt){
   const info=opt.scene,first=stops[0],intro=3.7;
   const end=intro+rows.length*duration,final=elapsed>=end;
@@ -366,7 +387,7 @@
   const right=[Math.cos(lon),0,-Math.sin(lon)],north=[-Math.sin(lon)*Math.sin(lat),Math.cos(lat),-Math.cos(lon)*Math.sin(lat)],front=unit(lon/rad,lat/rad);
   const cy=636;
   ctx.setTransform(canvas.width/720,0,0,canvas.height/1280,0,0);
-  const scale=R*Math.cos(lat),my=Math.asinh(Math.tan(lat));
+  const scale=Math.max(1,R*Math.cos(lat)),my=Math.asinh(Math.tan(lat));
   const layers=[];
   for(const p of info.patches){
    const side=2*p.half*scale,x=360+(p.cx-lon)*scale-side/2,y=cy+(my-p.cy)*scale-side/2;
@@ -377,8 +398,12 @@
    layers.push({img:p.img,x,y,side,alpha});
   }
   if(layers[0]?.alpha!==1){
-   Orb.sky(ctx,720,1280);ctx.save();ctx.translate(360,cy);
-   globeSurface(right,north,front,R,cy);ctx.restore();
+   const gridAlpha=smooth((R-12500)/12500);
+   if(gridAlpha<1){
+    Orb.sky(ctx,720,1280);ctx.save();ctx.translate(360,cy);
+    globeSurface(right,north,front,R,cy);ctx.restore();
+   }
+   if(gridAlpha>0)localGrid(lon,my,scale,gridAlpha);
   }
   for(const layer of layers){
    ctx.globalAlpha=layer.alpha;ctx.drawImage(layer.img,layer.x,layer.y,layer.side,layer.side);ctx.globalAlpha=1;
@@ -391,7 +416,7 @@
   else if(climbs)zoomLight(local/.44,-1);
   const pos=v=>[360+R*dot(v,right),cy-R*dot(v,north),dot(v,front)];
   function along(s,v,q){
-   return Orb.bend(pos(v),pos(s.prev.v),pos(s.v),q,s.lane,s.road?'road':'flight');
+   return Orb.bend(pos(v),pos(s.prev.v),pos(s.v),q,s.lane,s.car?'road':'flight');
   }
   if(elapsed<2.65){
    ctx.globalAlpha=1-smooth((elapsed-1.5)/1.15);
@@ -424,7 +449,7 @@
      ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
      continue;
     }
-    const width=s===current?6:clamp((s.road?68:145)/s.lane.count,1,4.5);
+    const width=s===current?6:clamp((s.car?68:145)/s.lane.count,1,4.5);
     if(s===current&&!final){
      ctx.save();ctx.strokeStyle=s.color;
      ctx.globalAlpha*=.13;ctx.lineWidth=22;ctx.stroke();
@@ -435,7 +460,7 @@
     ctx.strokeStyle=s.color;ctx.lineWidth=width;ctx.stroke();
     if(s===current&&!final){
      ctx.strokeStyle='#ffffffe0';ctx.lineWidth=1.7;ctx.stroke();
-     if(!s.road&&R*s.km/6371<2800){
+     if(!s.car&&R*s.km/6371<2800){
       pen=false;ctx.beginPath();vertex(s.path(t),t);
       for(let k=0;k<s.steps.length;k++)if(s.steps[k]>t)vertex(s.trail[k],s.steps[k]);
       ctx.globalAlpha*=.68*enter;ctx.setLineDash([5,12]);ctx.lineDashOffset=-elapsed*28;
@@ -480,9 +505,9 @@
     const [x,y,z]=aircraft,lo=clamp(t-.009,0,1),hi=clamp(t+.009,0,1);
     const a=along(current,current.path(lo),lo),b=along(current,current.path(hi),hi);
     if(z>0){
-     const scale=enter*leave*(current.road?1:.8+.39*lift);
-     if(!current.road&&scale>0)contrails(u=>along(current,current.path(u),u),t,scale,current.color);
-     vehicle(x,y,Math.atan2(b[1]-a[1],b[0]-a[0]),current.road,current.color,scale);
+     const scale=enter*leave*(current.car?1:.8+.39*lift);
+     if(!current.car&&scale>0)contrails(u=>along(current,current.path(u),u),t,scale,current.color);
+     vehicle(x,y,Math.atan2(b[1]-a[1],b[0]-a[0]),current.car,current.color,scale);
     }
    }
    ctx.restore();
@@ -513,7 +538,7 @@
    disk(left+(674-left)*t,1012,5,accent);
    txt(String(index+1).padStart(2,'0')+'  /  '+rows.length,left,1060,23,'#fff',700);
    txt((row.visit?'Lần '+row.visit+'/'+row.visits+' · ':'')+row.place,left,1124,43,'#fff',700,false,675-left);
-   txt(schematic?'Chưa xác định vị trí · Không tính km':moving?(current.road?'Tuyến ô tô  ·  OSRM':'Đường chim bay'):row.province,left,1168,22,'#d6e5ec',600,false,675-left);
+   txt(schematic?'Chưa xác định vị trí · Không tính km':moving?(current.road?'Tuyến ô tô  ·  OSRM':current.car?'Ô tô  ·  Tuyến minh họa':'Máy bay  ·  Đường chim bay'):row.province,left,1168,22,'#d6e5ec',600,false,675-left);
    ctx.restore();
   }
   if(final){

@@ -215,3 +215,9 @@ footer div{color:var(--white)}
  }
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.transport-choice{margin:16px 0;padding:8px 14px 14px;border:1px solid var(--line);border-radius:14px;min-width:0}
+.transport-choice legend{padding:0 6px;font-size:14px;font-weight:700}
+#studio .transport-choice label,#studio .transport-choice div{display:grid;grid-template-columns:1fr minmax(112px,42%);align-items:center;margin:5px 0;gap:6px;font-size:13px;font-weight:400}
+#studio .transport-choice select{padding:8px;background:white}
+.transport-choice strong{padding:0 10px}
+.transport-choice small{display:block;margin-top:10px;color:#52665e;font-size:12px}

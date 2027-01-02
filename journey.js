@@ -12,8 +12,13 @@ window.prepareJourney=async function(stops,roads,detail,signal,report,res=720){
   cache.set(url,value);return value;
  }
  const patches=[],warnings=new Set();
- const groups=[];
+ // Imagery needs nearby clusters, routing needs uninterrupted car legs.
+ const groups=[],carRoutes=[];
  for(const s of stops){
+  if(roads&&s.prev&&s.car&&s.km>=.002){
+   if(carRoutes.at(-1)?.at(-1)!==s.prev)carRoutes.push([s.prev]);
+   carRoutes.at(-1).push(s);
+  }
   if(!s.prev||s.km>85||s.km<.002){groups.push([s]);continue;}
   groups.at(-1).push(s);
  }
@@ -23,14 +28,14 @@ window.prepareJourney=async function(stops,roads,detail,signal,report,res=720){
   const legs=new Map();
   const key=s=>[s.prev.p.lng,s.prev.p.lat,s.p.lng,s.p.lat].join(',');
   // Share road geometry, never the per-visit progress or distance counter.
-  for(const chain of groups)for(let start=0;start<chain.length-1;start+=48){
+  for(const chain of carRoutes)for(let start=0;start<chain.length-1;start+=48){
    const group=chain.slice(start,start+49);
    const repeat=group.slice(1).every(s=>legs.has(key(s)));
    if(repeat){
     for(const s of group.slice(1))Object.assign(s,legs.get(key(s)));
     continue;
    }
-   if(signal.aborted||sent>=5){warnings.add('Một số chặng dùng đường chim bay.');continue;}
+   if(signal.aborted||sent>=5){warnings.add('Một số chặng ô tô dùng tuyến minh họa.');continue;}
    const points=group.map(s=>[s.p.lng,s.p.lat].join(',')).join(';');
    const url='https://routing.openstreetmap.de/routed-car/route/v1/driving/'+points+'?steps=true&overview=false&geometries=geojson';
    try{
@@ -40,7 +45,7 @@ window.prepareJourney=async function(stops,roads,detail,signal,report,res=720){
     data.routes[0].legs.forEach((leg,i)=>{
      const s=group[i+1];
      if(!leg.distance||data.waypoints[i].distance>600||data.waypoints[i+1].distance>600){
-      warnings.add('Có ghim xa đường ô tô, đã dùng đường chim bay.');return;
+      warnings.add('Có ghim xa đường ô tô, xe đi theo tuyến minh họa.');return;
      }
      const coords=leg.steps.flatMap(step=>step.geometry.coordinates);
      const trail=[],dist=[];
@@ -61,7 +66,7 @@ window.prepareJourney=async function(stops,roads,detail,signal,report,res=720){
      };
      legs.set(key(s),{road:true,km:s.km,trail,steps:s.steps,path:s.path});
     });
-   }catch{warnings.add('Không tìm được đường ô tô, dùng đường chim bay.');}
+   }catch{warnings.add('Không tìm được đường ô tô, xe đi theo tuyến minh họa.');}
   }
  }
  async function imagery(){
